@@ -1,0 +1,219 @@
+// Quy tắc nghiệp vụ vận hành: Điều chuyển & bổ sung (TR-01..03) và Hàng trả (RT-01..03), hàm thuần.
+Object.assign(RULES, (() => {
+  const no = (code, more) => ({ ok: false, code, ...more });
+  const yes = (code, more) => ({ ok: true, code, ...more });
+  const transferOf = code => SEED.transfers.find(x => x.code === code);
+  const returnOf = code => SEED.returns.find(x => x.code === code);
+  const addWorkDays = (on, days) => { const d = new Date(on + 'T00:00:00Z'); let left = days; while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (![0, 6].includes(d.getUTCDay())) left--; } return d.toISOString().slice(0, 10); };
+
+  const countingAt = RULES.countingAt;
+  const levelOf = code => +code.split('-')[2];
+  // Một phần hàng chỉ nằm trong một lệnh chưa xong; lệnh đang vận chuyển đã trừ tồn kho nguồn nên không tính lại
+  const heldBy = r => SEED.transfers.filter(t => ['OPEN', 'IN_PROGRESS', 'PENDING_APPROVAL'].includes(t.status) && t.lpn === r.lpn && t.sku === r.sku && t.lot === r.lot && t.owner === r.owner);
+  const freeOf = r => r.onHand - r.allocated - r.blocked - heldBy(r).reduce((a, t) => a + t.qtyBase, 0);
+  // Chuyển một phần, hoặc trên pallet còn hàng khác, thì phải tách pallet
+  const mustSplit = (r, qty) => qty < r.onHand || SEED.inventory.some(x => x.lpn === r.lpn && x !== r);
+
+  function stockLine({ lpn, sku, owner, lot }) {
+    const it = RULES.item(sku);
+    if (!it) return { error: no('ITEM_UNKNOWN') };
+    let rows = SEED.inventory.filter(r => r.lpn === lpn && r.sku === sku);
+    if (owner) rows = rows.filter(r => r.owner === owner);
+    if (lot) rows = rows.filter(r => r.lot === lot);
+    if (!rows.length) return { error: no('LPN_NOT_FOUND') };
+    if (rows.length > 1) return { error: no(it.lot ? 'TR_LOT_REQUIRED' : 'TR_LINE_AMBIGUOUS') };
+    return { row: rows[0], it };
+  }
+
+  // TR-01: tạo lệnh chuyển kho / chuyển ô / bổ sung ô lấy hàng
+  function createTransfer({ type, owner, lpn, sku, lot, serials = [], qtyBase, fromLoc, toLoc, fromWh, toWh, role, user, managerPresent = false, on = SEED.today }) {
+    const stop = RULES.deny('tr.plan', { role, user, managerPresent });
+    if (stop) return no(stop);
+    if (!['BIN_MOVE', 'REPLENISH', 'INTER_WH'].includes(type)) return no('TR_TYPE_INVALID');
+    if (!Number.isInteger(qtyBase) || qtyBase <= 0) return no('TR_QTY_INVALID');
+    const found = stockLine({ lpn, sku, owner, lot });
+    if (found.error) return found.error;
+    const { row, it } = found;
+    if (owner && row.owner !== owner) return no('OWNER_MISMATCH');
+    if (row.blocked > 0 || row.status !== 'AVAILABLE') return no('TR_STOCK_NOT_AVAILABLE');
+    if (qtyBase > row.onHand - row.allocated - row.blocked) return no('TR_EXCEEDS_AVAILABLE');
+    if (it.serial && (serials.length !== qtyBase || new Set(serials).size !== serials.length || serials.some(s => !(row.serials || []).includes(s)))) return no('TR_SERIAL_MISMATCH');
+    if (qtyBase > freeOf(row)) return no('TR_EXCEEDS_AVAILABLE', { free: Math.max(0, freeOf(row)), heldBy: heldBy(row).map(t => t.code) });
+    const splitLpn = mustSplit(row, qtyBase);
+    if (type === 'INTER_WH') {
+      const whs = SEED.warehouses.map(w => w.code);
+      if (!whs.includes(fromWh) || !whs.includes(toWh) || fromWh === toWh) return no('TR_WH_INVALID');
+      if (fromWh !== SEED.warehouse.code) return no('TR_SOURCE_WAREHOUSE_MISMATCH');
+      const needApprove = RULES.settingOn('trCrossWarehouseApproval') === 'REQUIRED';
+      return yes(needApprove ? 'TR_PENDING_APPROVAL' : 'TR_CREATED', { fromWh, toWh, status: needApprove ? 'PENDING_APPROVAL' : 'OPEN', splitLpn });
+    }
+    const src = SEED.locations.find(l => l.code === fromLoc);
+    if (!src) return no('LO_NOT_FOUND');
+    if (fromLoc !== row.location) return no('TR_SOURCE_LOCATION_MISMATCH', { actual: row.location });
+    if (fromLoc === toLoc) return no('TR_SAME_LOCATION');
+    if (type === 'REPLENISH' && levelOf(toLoc) >= levelOf(fromLoc)) return no('TR_REPLENISH_DIRECTION');
+    const dst = RULES.putaway({ status: 'RECEIVED', location: toLoc, currentLpn: lpn, owner: row.owner, items: [{ sku, base: qtyBase }], on });
+    if (!dst.ok) {
+      const map = { LOCATION_TEMP_MISMATCH: 'LOC_TEMP_MISMATCH', LOCATION_OWNER_RESERVED: 'TR_DEDICATED_MISMATCH', LOCATION_NOT_OWNER_ZONE: 'TR_DEDICATED_MISMATCH' };
+      const code = map[dst.code] || dst.code;
+      return no(code, Object.fromEntries(Object.entries(dst).filter(([k]) => k !== 'code')));
+    }
+    return yes('TR_CREATED', { fromLoc, toLoc, status: 'OPEN', splitLpn, kg: dst.kg });
+  }
+
+  // TR-03: đơn sắp giao mà hàng ở tầng 1 không đủ thì đề xuất đưa hàng từ tầng trên xuống ô tầng 1 còn trống
+  function replenishPlan({ role, user, on = SEED.today }) {
+    const stop = RULES.deny('tr.plan', { role, user });
+    if (stop) return no(stop);
+    const items = [], waiting = [], slots = new Set(), taken = {};
+    const left = r => Math.min(RULES.availOf(r, on), freeOf(r)) - (taken[r.lpn + r.sku + r.lot] || 0);
+    const take = (r, q) => { taken[r.lpn + r.sku + r.lot] = (taken[r.lpn + r.sku + r.lot] || 0) + q; };
+    for (const o of SEED.outboundOrders.filter(o => o.status === 'OPEN').sort((a, b) => a.shipBy.localeCompare(b.shipBy) || a.order.localeCompare(b.order))) for (const l of o.lines) {
+      let need = l.base;
+      const rows = SEED.inventory.filter(r => r.owner === o.owner && r.sku === l.sku && left(r) > 0)
+        .sort((a, b) => (levelOf(a.location) > 1) - (levelOf(b.location) > 1) || (a.expiry || '9').localeCompare(b.expiry || '9') || a.receivedOn.localeCompare(b.receivedOn) || a.lpn.localeCompare(b.lpn));
+      for (const r of rows) {
+        if (need <= 0) break;
+        const q = Math.min(need, left(r)), base = { order: o.order, shipBy: o.shipBy, owner: o.owner, lpn: r.lpn, sku: r.sku, lot: r.lot, fromLoc: r.location, qtyBase: q };
+        need -= q; take(r, q);
+        if (levelOf(r.location) === 1) continue;
+        const by = countingAt(r.location);
+        if (by) { waiting.push({ ...base, reason: 'COUNTING', by }); continue; }
+        const slot = SEED.locations.find(x => !slots.has(x.code) && levelOf(x.code) === 1 && RULES.putaway({ status: 'RECEIVED', location: x.code, currentLpn: r.lpn, owner: r.owner, items: [{ sku: r.sku, base: q }], on }).ok);
+        if (!slot) { waiting.push({ ...base, reason: 'NO_SLOT' }); continue; }
+        slots.add(slot.code); items.push({ ...base, toLoc: slot.code });
+      }
+    }
+    return yes('OK', { items, waiting });
+  }
+
+  // TR-01: tách quyền tạo và duyệt; người tạo không tự duyệt lệnh liên kho
+  function approveTransfer({ code, role, user, managerPresent = false }) {
+    const stop = RULES.deny('tr.approve', { role, user, managerPresent });
+    if (stop) return no(stop);
+    const tr = transferOf(code);
+    if (!tr) return no('TR_NOT_FOUND');
+    if (tr.type !== 'INTER_WH' || tr.status !== 'PENDING_APPROVAL') return no('TR_NOT_PENDING_APPROVAL');
+    if (tr.by === user) return no('SOD_VIOLATION');
+    return yes('TR_APPROVED', { status: 'OPEN', approvedBy: user });
+  }
+
+  // TR-02: kiểm quyền trước replay; kiểm lại tồn trong cùng transaction khi triển khai thật
+  function executeTransferScan({ code, scannedLpn, scannedTo, scannedSerials = [], qtyBase, role, user, clientScanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, on = SEED.today }) {
+    const stop = RULES.deny('tr.move', { role, user });
+    if (stop) return no(stop);
+    if (!clientScanId) return no('SCAN_ID_REQUIRED');
+    const tr = transferOf(code);
+    if (!tr) return no('TR_NOT_FOUND');
+    const again = RULES.replay({ scanId: clientScanId, seenScanIds, sameBody, scanAgeHours, on });
+    if (again) return again.ok ? { ...again, duplicate: true } : again;
+    if (tr.status === 'PENDING_APPROVAL') return no('TR_NEEDS_APPROVAL');
+    if (['DONE', 'CANCELLED'].includes(tr.status)) return no('TR_ALREADY_DONE');
+    if (!['OPEN', 'IN_PROGRESS'].includes(tr.status)) return no('TR_STATUS_INVALID');
+    if (tr.lpn !== scannedLpn) return no('TR_WRONG_LPN');
+    if (tr.toLoc && tr.toLoc !== scannedTo) return no('TR_WRONG_LOCATION');
+    if (qtyBase !== tr.qtyBase) return no('TR_QTY_MISMATCH');
+    const found = stockLine({ lpn: tr.lpn, sku: tr.sku, owner: tr.owner, lot: tr.lot });
+    if (found.error) return found.error;
+    const { row } = found;
+    if (RULES.item(tr.sku).serial) {
+      const expected = tr.serials || [];
+      if (scannedSerials.length !== qtyBase || new Set(scannedSerials).size !== scannedSerials.length || scannedSerials.length !== expected.length || scannedSerials.some(s => !expected.includes(s))) return no('TR_SERIAL_MISMATCH');
+    }
+    if (row.status !== 'AVAILABLE' || row.blocked > 0 || qtyBase > row.onHand - row.allocated - row.blocked) return no('TR_STOCK_NOT_AVAILABLE');
+    if (countingAt(row.location)) return no('LOCATION_COUNTING', { by: countingAt(row.location) });
+    if (tr.type === 'INTER_WH') return yes('TR_IN_TRANSIT', { movement: 'TRANSFER_OUT', status: 'IN_TRANSIT', qtyBase, toWh: tr.toWh, splitLpn: mustSplit(row, qtyBase) });
+    if (row.location !== tr.fromLoc) return no('TR_SOURCE_LOCATION_MISMATCH', { actual: row.location });
+    return yes('TR_MOVED', { movement: 'MOVE', status: 'DONE', qtyBase, to: scannedTo, splitLpn: mustSplit(row, qtyBase) });
+  }
+
+  // TR-02: hàng liên kho chỉ về tồn kho đích sau khi bên nhận quét xác nhận
+  function receiveTransfer({ code, scannedToWh, role, user, clientScanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, on = SEED.today }) {
+    const stop = RULES.deny('tr.move', { role, user });
+    if (stop) return no(stop);
+    if (!clientScanId) return no('SCAN_ID_REQUIRED');
+    const tr = transferOf(code);
+    if (!tr) return no('TR_NOT_FOUND');
+    const again = RULES.replay({ scanId: clientScanId, seenScanIds, sameBody, scanAgeHours, on });
+    if (again) return again.ok ? { ...again, duplicate: true } : again;
+    if (tr.type !== 'INTER_WH' || tr.status !== 'IN_TRANSIT') return no('TR_NOT_IN_TRANSIT');
+    if (tr.toWh !== scannedToWh) return no('TR_WRONG_WAREHOUSE');
+    return yes('TR_RECEIVED', { movement: 'TRANSFER_IN', status: 'DONE', warehouse: scannedToWh, qtyBase: tr.qtyBase });
+  }
+
+  function createReturn({ type, owner, supplier, refOrder, refDoc, sku, lot, serials = [], qtyBase, reason, role, user, managerPresent = false, on = SEED.today }) {
+    const stop = RULES.deny('rt.request', { role, user, managerPresent });
+    if (stop) return no(stop);
+    if (!['CUSTOMER_RETURN', 'SUPPLIER_RETURN', 'OWNER_RETURN'].includes(type)) return no('RT_TYPE_INVALID');
+    const it = RULES.item(sku);
+    if (!it) return no('ITEM_UNKNOWN');
+    if (!Number.isInteger(qtyBase) || qtyBase <= 0) return no('RT_QTY_INVALID');
+    if (!reason?.trim()) return no('REASON_REQUIRED');
+    if (type === 'SUPPLIER_RETURN' && !SEED.suppliers.some(s => s.code === supplier)) return no('SUPPLIER_UNKNOWN');
+    if (owner !== 'OWN' && !SEED.suppliers.some(s => s.code === owner)) return no('OWNER_UNKNOWN');
+    if (it.serial && serials.length !== qtyBase) return no('RT_SERIAL_MISMATCH');
+    if (['CUSTOMER_RETURN', 'OWNER_RETURN'].includes(type)) {
+      const ref = SEED.shippedRefs.find(s => s.order === refOrder && s.owner === owner && s.sku === sku && (!it.lot || s.lot === lot));
+      if (!ref) return no('RT_REF_ORDER_INVALID');
+      const returned = SEED.returns.filter(r => r.refOrder === refOrder && r.sku === sku && r.status !== 'CANCELLED').reduce((a, r) => a + r.qtyBase, 0);
+      if (returned + qtyBase > ref.qty) return no('RT_EXCEEDS_ORIGINAL', { shipped: ref.qty, returned });
+      if (it.serial && serials.some(sn => !SEED.serialRecords.some(s => s.serial === sn && s.order === refOrder && s.owner === owner))) return no('RT_SERIAL_MISMATCH');
+    } else {
+      const ref = SEED.discrepancies.find(d => d.code === refDoc);
+      if (!ref || ref.type !== 'DAMAGED' || ref.foundAt !== 'AFTER_SIGN' || ref.decision === 'RETURN_TRUCK') return no('RT_REF_DOC_INVALID');
+      const returned = SEED.returns.filter(r => r.refDoc === refDoc && r.sku === sku && r.status !== 'CANCELLED').reduce((a, r) => a + r.qtyBase, 0);
+      if (ref.sku !== sku || returned + qtyBase > ref.base) return no('RT_EXCEEDS_ORIGINAL', { documented: ref.base, returned });
+    }
+    const c = owner !== 'OWN' ? RULES.termOn(owner, on, 'STORE') || RULES.latestContract(owner, on) : null;
+    const days = c ? RULES.policyOf(c, 'rtInspectDays', on).value : RULES.settingOn('rtInspectDays', on);
+    return yes('RT_CREATED', { type, status: 'PENDING_QC', inspectDueOn: addWorkDays(on, days), createdBy: user || null });
+  }
+
+  // RT-02: phân loại xong mới được duyệt; ảnh là mảng ID ở API, số lượng ảnh chỉ dùng cho test gọn
+  function classifyReturn({ returnCode, goodBase = 0, damagedBase = 0, photos = 0, role, user, on = SEED.today }) {
+    const stop = RULES.deny('rt.inspect', { role, user });
+    if (stop) return no(stop);
+    const rt = returnOf(returnCode);
+    if (!rt) return no('RT_NOT_FOUND');
+    if (!['PENDING_QC', 'RECEIVED'].includes(rt.status)) return no('RT_ALREADY_CLASSIFIED');
+    if (![goodBase, damagedBase].every(x => Number.isInteger(x) && x >= 0) || goodBase + damagedBase !== rt.qtyBase) return no('RT_QTY_MISMATCH');
+    const photoCount = Array.isArray(photos) ? photos.length : photos;
+    if (damagedBase > 0 && !(photoCount > 0)) return no('PHOTO_REQUIRED');
+    return yes('RT_CLASSIFIED', { status: 'CLASSIFIED', qcStatus: 'DONE', classifiedBy: user || null, restockCandidate: goodBase, quarantineDamaged: damagedBase, directToAvailable: false, overdue: !!(rt.inspectDueOn && on > rt.inspectDueOn) });
+  }
+
+  // RT-03: qcStatus và kết quả phân loại đọc từ bản ghi máy chủ, không nhận boolean do request tự khai
+  function approveReturn({ returnCode, decision = 'RESTOCK', role, user, managerPresent = false, on = SEED.today }) {
+    const stop = RULES.deny('rt.approve', { role, user, managerPresent });
+    if (stop) return no(stop);
+    const rt = returnOf(returnCode);
+    if (!rt) return no('RT_NOT_FOUND');
+    if (['PENDING_QC', 'RECEIVED'].includes(rt.status)) return no('RT_CLASSIFY_REQUIRED');
+    if (rt.status !== 'CLASSIFIED') return no('RT_ALREADY_CLOSED');
+    if ([rt.createdBy, rt.classifiedBy].includes(user)) return no('SOD_VIOLATION');
+    if (rt.qcStatus !== 'DONE') return no('RT_QC_REQUIRED');
+    const c = rt.owner !== 'OWN' ? RULES.termOn(rt.owner, on, 'STORE') || RULES.latestContract(rt.owner, on) : null;
+    const mode = c ? RULES.policyOf(c, 'rtRestockMode', on).value : RULES.settingOn('rtRestockMode', on);
+    if (decision === 'RESTOCK') {
+      if (rt.type === 'SUPPLIER_RETURN') return no('RT_DECISION_INVALID');
+      if (rt.expiry && RULES.daysLeft(rt.expiry, on) < 0) return no('EXPIRED');
+      if (mode === 'QC_REQUIRED' && !RULES.rolesOf(rt.classifiedBy).includes('QC')) return no('RT_QC_REQUIRED');
+      if (!(rt.goodBase > 0)) return no('RT_NOTHING_TO_RESTOCK');
+      let billable = null;
+      if (c && RULES.policyOf(c, 'rtFeeMode', on).value === 'PER_RETURN') {
+        const fee = RULES.feeRateTerm({ supplier: rt.owner, receivedOn: rt.receivedOn || on, on, feeType: 'RETURN_IN' });
+        if (!fee.ok) return no('RETURN_FEE_MISSING', { contract: fee.contract });
+        billable = { RETURN_IN: 1, rate: fee.rate, amount: fee.rate, contract: fee.contract, doc: returnCode };
+      }
+      return yes('RT_RESTOCKED', { status: 'RESTOCKED', stockStatus: 'AVAILABLE', movement: 'RETURN_IN', qtyBase: rt.goodBase, damagedKept: rt.damagedBase, ...(billable ? { billable } : {}) });
+    }
+    if (decision === 'RETURN_SUPPLIER') {
+      if (rt.type !== 'SUPPLIER_RETURN') return no('RT_DECISION_INVALID');
+      if (!(rt.damagedBase > 0)) return no('RT_NOTHING_TO_RETURN');
+      return yes('RT_RETURNED_OUT', { status: 'SHIPPED_BACK', movement: 'RETURN_OUT', qtyBase: rt.damagedBase });
+    }
+    return no('RT_DECISION_INVALID');
+  }
+
+  return { createTransfer, replenishPlan, approveTransfer, executeTransferScan, receiveTransfer, createReturn, classifyReturn, approveReturn };
+})());

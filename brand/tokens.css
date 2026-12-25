@@ -1,0 +1,128 @@
+/* ==========================================================================
+   NexoraWMS — Design Tokens
+   Derived from Nexora Technology (https://nexoratechno.com)
+   Parent anchors: #DAB660 (gold), #151918 (graphite field), #F4F1E8 (ivory),
+                   #202422 (ink), #FFFEFA (paper), #E9E3D3 (warm sand).
+   Note: --nx-gold (#DAB660) is reserved for decorative accents, rules, dark
+         fields, and the symbol on dark grounds (1.92:1 on #FFFEFA — never use
+         it as text on light surfaces). Use --nx-gold-ink (#735617) for readable
+         gold text on light backgrounds (6.05:1 on #F4F1E8, 5.34:1 on #E9E3D3;
+         deepened from the live site's #82631E which measures 4.37:1 on #E9E3D3).
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces & Ink */
+  --nx-bg: #F4F1E8;
+  --nx-surface: #FFFEFA;
+  --nx-soft: #E9E3D3;
+  --nx-ink: #202422;
+  --nx-muted: #535A54;
+  --nx-line: #D6D5CC;
+
+  /* Brand Gold */
+  --nx-gold: #DAB660;
+  --nx-gold-ink: #735617;
+
+  /* Deep Brand Field (covers, hero bands, dark headers) */
+  --nx-field: #151918;
+  --nx-field-ink: #F4F1E8;
+  --nx-field-muted: #B3BBB4;
+  --nx-field-line: #3D4540;
+
+  /* Primary Action & Focus */
+  --nx-primary: #202422;
+  --nx-primary-ink: #F4F1E8;
+  --nx-focus: #735617;
+
+  /* Semantic Status Pairs (text / tint background)
+     Warning uses signal burnt orange (hue ~20 deg) so it stays clearly
+     distinct from brand gold (hue ~42 deg) and error crimson (hue ~357 deg). */
+  --nx-ok: #1E6042;
+  --nx-ok-bg: #E3F0E8;
+  --nx-warn: #9C3E0E;
+  --nx-warn-bg: #FCECE3;
+  --nx-err: #A1262D;
+  --nx-err-bg: #F9E6E7;
+  --nx-info: #1C517A;
+  --nx-info-bg: #E4EFF7;
+  --nx-neutral: #464E4A;
+  --nx-neutral-bg: #E6E8E5;
+
+  /* Shape & Typography */
+  --nx-radius: 6px;
+  --nx-font-display: "DM Sans", "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --nx-font-body: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --nx-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --nx-bg: #151918;
+  --nx-surface: #1D2220;
+  --nx-soft: #252C28;
+  --nx-ink: #F4F1E8;
+  --nx-muted: #A8B0A7;
+  --nx-line: #3D4540;
+
+  --nx-gold: #DAB660;
+  --nx-gold-ink: #E6C77C;
+
+  --nx-field: #0F1211;
+  --nx-field-ink: #F4F1E8;
+  --nx-field-muted: #B3BBB4;
+  --nx-field-line: #323A35;
+
+  --nx-primary: #DAB660;
+  --nx-primary-ink: #151918;
+  --nx-focus: #E6C77C;
+
+  --nx-ok: #7FD6A8;
+  --nx-ok-bg: #173125;
+  --nx-warn: #FBA272;
+  --nx-warn-bg: #362016;
+  --nx-err: #F5959A;
+  --nx-err-bg: #381C1E;
+  --nx-info: #88C2EE;
+  --nx-info-bg: #172B3A;
+  --nx-neutral: #C4CBC6;
+  --nx-neutral-bg: #272E2A;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --nx-bg: #151918;
+    --nx-surface: #1D2220;
+    --nx-soft: #252C28;
+    --nx-ink: #F4F1E8;
+    --nx-muted: #A8B0A7;
+    --nx-line: #3D4540;
+
+    --nx-gold: #DAB660;
+    --nx-gold-ink: #E6C77C;
+
+    --nx-field: #0F1211;
+    --nx-field-ink: #F4F1E8;
+    --nx-field-muted: #B3BBB4;
+    --nx-field-line: #323A35;
+
+    --nx-primary: #DAB660;
+    --nx-primary-ink: #151918;
+    --nx-focus: #E6C77C;
+
+    --nx-ok: #7FD6A8;
+    --nx-ok-bg: #173125;
+    --nx-warn: #FBA272;
+    --nx-warn-bg: #362016;
+    --nx-err: #F5959A;
+    --nx-err-bg: #381C1E;
+    --nx-info: #88C2EE;
+    --nx-info-bg: #172B3A;
+    --nx-neutral: #C4CBC6;
+    --nx-neutral-bg: #272E2A;
+  }
+}

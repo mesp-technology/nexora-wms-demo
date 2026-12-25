@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 156" width="192" height="156" role="img" aria-label="Biểu tượng Nexora">
+  <!-- Faithful symmetric trace of source/nexora-icon-192.png (98.57% IoU, cropped vertically by y-18). -->
+  <g fill="#DAB660">
+    <polygon points="13.77,0.78 52.72,2.31 89.47,39.06 90.89,77.88"/>
+    <polygon points="178.23,0.78 139.28,2.31 102.53,39.06 101.11,77.88"/>
+    <polygon points="13.77,155.22 52.72,153.69 89.47,116.94 90.89,78.12"/>
+    <polygon points="178.23,155.22 139.28,153.69 102.53,116.94 101.11,78.12"/>
+    <polygon points="0.41,78.00 46.94,33.55 46.94,122.45"/>
+    <polygon points="191.59,78.00 145.06,33.55 145.06,122.45"/>
+  </g>
+</svg>

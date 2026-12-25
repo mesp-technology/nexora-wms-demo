@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=834">
+<title>NexoraWMS: Hướng dẫn sử dụng demo và nghiệp vụ theo bộ phận</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../brand/tokens.css">
+<link rel="stylesheet" href="demo-guide.css">
+</head>
+<body>
+
+<section class="page cover">
+  <div class="bd">
+    <div class="brand"><span class="sym"></span><span>NexoraWMS</span></div>
+    <h1>Hướng dẫn sử dụng demo và nghiệp vụ theo bộ phận</h1>
+    <p class="lead">Cách đọc màn hình, thử các tình huống trong kho, thực hành theo vai trò và ghi nhận góp ý sau buổi demo.</p>
+    <div class="meta"><span>Bản 25/12/2026</span><span>Dữ liệu mẫu · Không phải hệ thống chạy thật</span></div>
+  </div>
+  <footer class="ft"><span>Dành cho người nghiệp vụ, thiết kế, phát triển và kiểm thử</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bắt đầu</span><h1>Demo này giúp bạn làm gì</h1><p>Đọc quy trình, xem giao diện mẫu và kiểm tra kết quả của từng quy tắc.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="grid2">
+      <div class="card"><h3>1. Hiểu cách làm việc</h3><p>Đọc quy trình, quy tắc và nhu cầu người dùng ở từng màn hình. Ví dụ đi kèm đúng mã phiếu và số liệu trong demo.</p></div>
+      <div class="card"><h3>2. Xem giao diện theo tình huống</h3><p>Chuyển giữa các trạng thái như bình thường, thiếu dữ liệu, sai quyền hoặc hàng bị chặn để thấy điều người dùng sẽ gặp.</p></div>
+      <div class="card"><h3>3. Kiểm tra quy tắc mẫu</h3><p>Mỗi ca kiểm có dữ liệu đầu vào, kết quả mong đợi và trạng thái Đạt/Sai trên bộ quy tắc chạy trong catalog.</p></div>
+      <div class="card"><h3>4. Thu thập quyết định</h3><p>Dùng kịch bản theo bộ phận để thực hành, ghi góp ý hoặc báo lỗi, rồi phân công người xử lý và kiểm tra lại.</p></div>
+    </div>
+    <div class="warn"><b>Demo không phải hệ thống đang vận hành</b>Đây là trang tài liệu tĩnh. Dữ liệu không được ghi vào máy chủ, không có tài khoản đăng nhập thật và không thay đổi kho thật. Các nút trên giao diện mẫu dùng để minh họa, riêng trang <b>Chạy thử một vòng</b> bấm được từ đầu tới cuối; quy tắc JavaScript đi kèm là bản tham chiếu, chưa phải mã sản phẩm.</div>
+    <h2>Những tài liệu đi kèm</h2>
+    <table class="table"><thead><tr><th>Tài liệu</th><th>Dùng khi nào</th></tr></thead><tbody>
+      <tr><td><code>index.html</code></td><td>Mở demo tương tác trên trình duyệt.</td></tr>
+      <tr><td><code>NexoraWMS-catalog.pdf</code></td><td>Đọc toàn bộ đặc tả nghiệp vụ, giao diện, ca kiểm và API.</td></tr>
+      <tr><td><code>guide/demo-guide.html</code></td><td>Xem cuốn hướng dẫn này trên trình duyệt.</td></tr>
+      <tr><td><code>NexoraWMS-huong-dan-demo.pdf</code></td><td>Mang theo hoặc gửi cho người tham gia buổi demo.</td></tr>
+    </tbody></table>
+    <div class="note"><b>Ngày vận hành trong dữ liệu mẫu</b>12/01/2027. Tên người, công ty, mã hàng, chứng từ và số tiền đều là dữ liệu giả lập.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bắt đầu</span><h1>Mở demo và tìm nội dung</h1><p>Chỉ cần trình duyệt; không cần cài đặt hay đăng nhập.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <h2>Bốn bước mở demo</h2>
+    <ol>
+      <li>Nếu được gửi link web, bấm link là xem được ngay, bỏ qua bước 2.</li>
+      <li>Nếu nhận thư mục trên máy, mở thư mục <code>catalog</code> rồi mở <code>index.html</code> bằng Chrome, Edge hoặc trình duyệt tương đương.</li>
+      <li>Dùng mục lục bên trái để chọn module, rồi chọn màn hình cần xem. Trên màn hình nhỏ, bấm <b>Mục lục</b> ở đầu trang.</li>
+      <li>Nếu chữ chưa hiện đúng kiểu, tải lại trang khi có mạng để nhận font từ Google Fonts. Không có mạng, trình duyệt vẫn dùng font hệ thống.</li>
+    </ol>
+    <img class="shot home" src="assets/home.jpg" alt="Trang tổng quan của demo NexoraWMS">
+    <p class="caption">Trang Tổng quan: mở bản đồ module, đi nhanh tới một module hoặc mở phần Kiểm thử &amp; góp ý.</p>
+    <div class="grid2">
+      <div class="card"><h3>Tìm theo nghiệp vụ</h3><p>Chọn tên module như Nhập kho, Tồn kho hoặc Tính phí. Mỗi trang tổng quan giải thích luồng trước khi đi vào màn hình.</p></div>
+      <div class="card"><h3>Tìm theo mã màn hình</h3><p>Mã như <code>IN-04</code> hoặc <code>BI-03</code> nằm cạnh tên màn hình trong mục lục. Mã này cũng được dùng trong ca kiểm và kịch bản nghiệm thu với người dùng (UAT).</p></div>
+    </div>
+    <div class="note"><b>Không cần đọc từ đầu tới cuối</b>Người nghiệp vụ nên bắt đầu ở trang tổng quan của module và chương bộ phận trong cuốn này. Người phát triển và người kiểm thử có thể đi thẳng tới đặc tả hoặc ca kiểm của màn hình.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Thao tác trên demo</span><h1>Đọc một màn hình</h1><p>Giao diện mẫu, quy tắc nghiệp vụ và đặc tả kỹ thuật nằm trên cùng một trang.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <img class="shot screen" src="assets/screen-in08.jpg" alt="Màn hình Cất hàng trên máy quét trong demo">
+    <p class="caption">Ví dụ IN-08, Cất hàng: phần trên là giao diện mẫu; phần dưới là quy tắc, nhu cầu, ca kiểm và đặc tả.</p>
+    <table class="table"><thead><tr><th>Phần</th><th>Bạn dùng để làm gì</th></tr></thead><tbody>
+      <tr><td><b>Giao diện mẫu</b></td><td>Xem bố cục, thiết bị và thông tin xuất hiện ở từng trạng thái.</td></tr>
+      <tr><td><b>Quy tắc nghiệp vụ</b></td><td>Biết điều gì được phép, điều gì bị chặn và vì sao. Số ghim trên hình trỏ tới quy tắc cùng số.</td></tr>
+      <tr><td><b>Nhu cầu người dùng</b></td><td>Đọc mục tiêu của vai trò và tiêu chí nghiệm thu theo mẫu Cho – Khi – Thì.</td></tr>
+      <tr><td><b>Ca kiểm</b></td><td>Xem đầu vào, kết quả mong đợi và trạng thái chạy thử. Bấm <b>Xem trên giao diện mẫu</b> để nhảy tới trạng thái liên quan.</td></tr>
+      <tr><td><b>Đặc tả kỹ thuật</b></td><td>Người phát triển xem trường dữ liệu, API, lỗi và quy ước cần triển khai.</td></tr>
+    </tbody></table>
+    <div class="note"><b>Nút trạng thái và ghim quy tắc</b>Dùng các nút ngay trên giao diện mẫu để đổi tình huống. Bật/tắt <b>Hiện số quy tắc</b> nếu muốn xem hoặc giấu các ghim số trên hình.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Thao tác trên demo</span><h1>Tự chạy thử một vòng</h1><p>Nhập hàng của một đối tác, cất lên kệ, xuất đi rồi xem ra bao nhiêu tiền.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <p>Mở <b>Chạy thử một vòng</b> ở đầu mục lục. Các ô đã điền sẵn số, chỉ cần bấm nút vàng ở mỗi bước là đi hết vòng. Muốn thử tình huống khác thì sửa số rồi bấm.</p>
+    <table class="table"><thead><tr><th>Bước</th><th>Ai làm</th><th>Việc trên trang</th><th>Thử làm sai</th></tr></thead><tbody>
+      <tr><td>1. Gửi hàng</td><td>Điều phối</td><td>Chọn đối tác, nhập số lượng</td><td>Chọn Hóa phẩm Bình An, đã hết hợp đồng</td></tr>
+      <tr><td>2. Đồng kiểm</td><td>Nhân viên nhận hàng</td><td>Đếm, ghi lô, hai bên ký</td><td>Bỏ chữ ký người giao</td></tr>
+      <tr><td>3. Nhận hàng</td><td>Nhân viên nhận hàng</td><td>Quét từng pallet</td><td>Nhập 201 bao gạo cho một pallet</td></tr>
+      <tr><td>4. Cất lên kệ</td><td>Xe nâng, Quản lý kho</td><td>Chọn ô, rồi chốt phiếu nhập</td><td>Chọn ô khu mát cho hàng thường</td></tr>
+      <tr><td>5. Lệnh xuất</td><td>Điều phối</td><td>Nhập số lượng, ngày giao</td><td>Xuất nhiều hơn số đang có</td></tr>
+      <tr><td>6. Lấy hàng</td><td>Nhân viên xuất</td><td>Quét pallet theo lệnh</td><td>Quét nhầm pallet</td></tr>
+      <tr><td>7. Giao xe</td><td>Nhân viên xuất</td><td>Ghi tài xế, hai bên ký</td><td>Bỏ chữ ký tài xế</td></tr>
+      <tr><td>8. Tính phí</td><td>Kế toán, chủ hàng</td><td>Duyệt, chủ hàng đồng ý, chốt kỳ</td><td></td></tr>
+    </tbody></table>
+    <h2>Ví dụ để so khi trình bày</h2>
+    <p>Thực phẩm Minh Phát gửi 400 bao gạo ngày 12/01, thành 2 pallet. Ngày 20/01 xuất 1 pallet, pallet kia ở lại tới hết tháng. Hợp đồng miễn 3 ngày đầu và không tính ngày xuất, nên hai pallet tính 5 ngày và 17 ngày.</p>
+    <table class="table"><tbody>
+      <tr><td>Lưu kho</td><td>22 ngày × 6.000 đ</td><td>132.000 đ</td></tr>
+      <tr><td>Phí nhập</td><td>2 pallet × 40.000 đ</td><td>80.000 đ</td></tr>
+      <tr><td>Phí xuất</td><td>1 pallet × 40.000 đ</td><td>40.000 đ</td></tr>
+      <tr><td><b>Tổng, chưa gồm VAT</b></td><td></td><td><b>252.000 đ</b></td></tr>
+    </tbody></table>
+    <p>Cũng 2 pallet và những ngày đó, hợp đồng thuê 80 m² của Hóa phẩm An Khê ra 9.720.000 đ, hợp đồng trọn gói của Gia dụng Tân Hòa ra 15.000.000 đ. Trang chạy thử hiện cả ba số cạnh nhau ở bước cuối.</p>
+    <div class="note"><b>Làm sai thì sửa được</b>Cuối mỗi bước có nút Lùi một bước và nút Làm lại từ đầu. Kho chạy thử bắt đầu trống nên không đụng tới số liệu ở các màn hình khác. Đóng tab là mất lượt đang chạy.</div>
+    <p class="small">Ở bước 6 hoặc 7 có thể bấm <b>Hủy đơn và trả hàng về kệ</b>. Trang mở một bước kiểm riêng: phải tick xác nhận đã quét từng pallet về đúng ô. Bỏ một pallet thì hệ thống chặn, không tự giả định đã quét. Hủy xong không phát sinh phí xuất; hợp đồng có phí hủy thì ghi thêm ORDER_CANCEL.</p>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Thao tác trên demo</span><h1>Thử quy tắc trên màn hình máy quét</h1><p>IN-04 và IN-05 có vùng nhập để bạn tự đổi dữ liệu và xem phản hồi.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <h2>IN-04 · Nhận hàng bằng máy quét</h2>
+    <ol>
+      <li>Đổi mã hàng (SKU), đơn vị, số lượng, lô hoặc hạn dùng ở vùng <b>Tự thử quy tắc</b>.</li>
+      <li>Chọn xếp vào pallet mới hoặc pallet đang mở.</li>
+      <li>Thêm tình trạng hàng hỏng và số ảnh nếu muốn thử nhánh có bằng chứng.</li>
+      <li>Đọc mã kết quả và nội dung trên màn hình mẫu. Thay đổi chỉ tồn tại trong phiên xem hiện tại.</li>
+    </ol>
+    <div class="grid2">
+      <div class="card"><h3>Thử hàng cận hạn</h3><p>Chọn sữa chua <code>YOG-100</code>, nhập lô mới <code>Y2701C</code> và hạn dùng <code>06/02/2027</code>. Hàng còn 25 ngày, dưới mức 30 ngày trong hợp đồng. Kết quả phải là <code>SHORT_SHELF_LIFE</code> với LPN ở trạng thái Tạm giữ. Trên sản phẩm, hàng này được xử lý tiếp ở IN-12; catalog không tự mở màn hình đó.</p></div>
+      <div class="card"><h3>Thử gửi lại cùng lần quét</h3><p>Trong ca kiểm, mở các ca có <code>scanId</code> giống nhau. Cùng mã và cùng nội dung trả kết quả cũ; khác nội dung báo <code>SCAN_CONFLICT</code>.</p></div>
+    </div>
+    <h2>IN-05 · Quét serial</h2>
+    <ol>
+      <li>Nhập một serial rồi bấm <b>Quét</b>. Ví dụ <code>X2-001010</code> là mã mới trong tình huống mẫu.</li>
+      <li>Nhập <code>X2-000913</code> để thử serial đã có trong kho.</li>
+      <li>Bấm <b>Bỏ mã vừa quét</b> nếu muốn quay lại một thao tác.</li>
+    </ol>
+    <div class="warn"><b>Đây là mô phỏng quy tắc, không phải nhập kho thật</b>Không có tồn kho thật nào bị thay đổi. Khi mở lại trang hoặc tải lại, dữ liệu có thể quay về mẫu ban đầu.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Thao tác trên demo</span><h1>Ca kiểm, dữ liệu nền và góp ý</h1><p>Ba nơi hỗ trợ kiểm tra và thu thập kết quả sau khi xem màn hình.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="grid3">
+      <div class="card"><h3>Bộ ca kiểm</h3><p>Mở <b>Dữ liệu → Bộ ca kiểm</b> để xem toàn bộ ca theo màn hình. Có thể chép dữ liệu nền hoặc toàn bộ ca kiểm dưới dạng JSON.</p></div>
+      <div class="card"><h3>Kiểm thử theo bộ phận</h3><p>Mở <b>Kiểm thử → Theo bộ phận &amp; góp ý</b>. Mỗi kịch bản có người làm, màn hình, ca gốc và bằng chứng cần lưu. Đây là kế hoạch UAT chạy trên bản sản phẩm. Ngoài vùng Tự thử ở IN-04/IN-05, catalog chỉ cho xem trạng thái mẫu và ca kiểm; không tạo phiếu, duyệt, tải file hay đăng nhập.</p></div>
+      <div class="card"><h3>Mẫu góp ý</h3><p>Bấm <b>Chép mẫu góp ý</b>, rồi dán vào công cụ quản lý lỗi chung của nhóm. Catalog không tự gửi nội dung đi.</p></div>
+    </div>
+    <img class="shot uat" src="assets/uat-feedback.jpg" alt="Mẫu ghi góp ý trong demo NexoraWMS">
+    <p class="caption">Mẫu góp ý yêu cầu đủ phiên bản, môi trường, người kiểm, bước tái hiện, kết quả và bằng chứng.</p>
+    <div class="note"><b>Trạng thái “Đạt” trong catalog</b>Nghĩa là hàm quy tắc mẫu trả đúng kết quả mong đợi. Đội phát triển vẫn phải chạy lại các ca này trên mã sản phẩm; không được coi là đã nghiệm thu hệ thống thật.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Nghiệp vụ chung</span><h1>Một kho, hai loại hàng và hai luồng chính</h1><p>Trước khi đi theo bộ phận, cần phân biệt hàng của ai và hàng đang ở bước nào.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="grid2">
+      <div class="card"><h3>Hàng nội bộ · BUY</h3><p>Công ty đã mua. Nhập theo đơn mua hàng (PO), giá mua lấy theo ngày đặt PO. Khi chốt nhập, hệ thống tạo file Excel để kế toán trả nhà cung cấp.</p></div>
+      <div class="card"><h3>Hàng gửi · STORE</h3><p>Hàng vẫn thuộc chủ hàng. Kho thu phí giữ và xử lý hàng theo hợp đồng gửi kho. Không có giá mua; giá trị khai báo chỉ dùng khi tính bồi thường.</p></div>
+    </div>
+    <h2>Luồng nhập</h2>
+    <div class="flow"><span>Tạo phiếu</span><i>→</i><span>Hẹn cửa</span><i>→</i><span>Xe đến</span><i>→</i><span>Đồng kiểm và ký</span><i>→</i><span>Quét nhận</span><i>→</i><span>Kiểm chất lượng / xử lý lệch</span><i>→</i><span>Cất hàng</span><i>→</i><span>Chốt phiếu</span></div>
+    <h2>Luồng xuất</h2>
+    <div class="flow"><span>Tạo đơn</span><i>→</i><span>Phân bổ</span><i>→</i><span>Lấy hàng</span><i>→</i><span>Đóng gói</span><i>→</i><span>Ký bàn giao</span><i>→</i><span>Chốt xuất</span></div>
+    <h2>Những quy tắc không được phá ở mọi bộ phận</h2>
+    <ul>
+      <li>Chưa đủ chữ ký hai bên thì không nhận hàng; chứng từ đã chốt không sửa trực tiếp.</li>
+      <li>Một pallet chỉ có một chủ hàng. Chỉ hàng Khả dụng mới được phân bổ cho đơn xuất.</li>
+      <li>Hàng thuộc hai nhóm kỵ nhau không nằm chung pallet hoặc ô sát nhau; trong mẫu, thực phẩm tách khỏi hóa phẩm.</li>
+      <li>Hàng hết hạn không được nhận vào tồn bán được; hàng khách trả phải kiểm lại.</li>
+      <li>Mọi thay đổi tồn đi qua sổ biến động, ghi ai làm, lúc nào, từ đâu tới đâu và bao nhiêu.</li>
+      <li>Luật đặt giới hạn thì hợp đồng và mức chung của kho phải nằm trong giới hạn đó, kể từ ngày luật có hiệu lực.</li>
+      <li>Người tạo không tự duyệt công việc của mình. Phó quản lý kho chỉ thay khi Quản lý kho vắng.</li>
+    </ul>
+    <div class="note"><b>Đọc mã LPN</b>LPN là mã dán trên pallet hoặc thùng để quét và theo dõi cả kiện. Một LPN có thể chứa nhiều mã hàng hoặc nhiều lô, nhưng phải cùng chủ, trạng thái và nhiệt độ bảo quản.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 01</span><h1>Điều phối</h1><p>Từ yêu cầu của doanh nghiệp hoặc chủ hàng tới kế hoạch nhận, xuất và điều phối công việc trong kho.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="kpis"><div><b>Ngọc Lan</b><span>Vai trò PLANNER</span></div><div><b>IN-01</b><span>Màn hình mở đầu</span></div><div><b>Không</b><span>Quyền xem giá và số tiền</span></div></div>
+    <h2>Việc thường ngày</h2>
+    <ul>
+      <li>Nạp PO (cột Đơn giá được để trống) hoặc nhận yêu cầu gửi hàng; tạo phiếu nhập và giữ đúng số lượng còn được giao.</li>
+      <li>Đặt cửa và khung giờ, kiểm tra lịch trực do Ban quản lý kho bố trí; xử lý xe trễ theo hợp đồng.</li>
+      <li>Tạo đơn xuất, phân bổ đúng chủ hàng và thứ tự lô; tạo lệnh chuyển hoặc bổ sung ô lấy.</li>
+      <li>Hủy đơn chưa giao xe kèm lý do; nếu đã lấy hàng thì phải quét trả kệ. Phí hủy và giữ hàng khi nợ quá hạn đọc từ hợp đồng.</li>
+      <li>Ghi yêu cầu hàng trả, dịch vụ phát sinh và trao đổi file Excel với các bộ phận khác.</li>
+    </ul>
+    <h2>Màn hình cần biết</h2>
+    <p><span class="tag">IN-01</span><span class="tag">IN-02</span><span class="tag">IN-03</span><span class="tag">OU-01</span><span class="tag">OU-02</span><span class="tag">TR-01</span><span class="tag">TR-03</span><span class="tag">RT-01</span><span class="tag">CC-01</span><span class="tag">BI-02</span><span class="tag">IG-01</span><span class="tag">IG-02</span></p>
+    <h2>Kịch bản UAT trên bản sản phẩm</h2>
+    <table class="table"><thead><tr><th>Kịch bản</th><th>Việc cần làm</th><th>Kết quả cần thấy</th></tr></thead><tbody>
+      <tr><td><code>UAT-DP-01</code></td><td>Nạp file PO hợp lệ ở TC-205 (<code>PO-2701-0061</code>), tạo ASN (phiếu nhập dự kiến), đặt cửa và thử xe trễ. Nạp thêm file sai giá ở TC-211 và file để trống đơn giá ở TC-223.</td><td>Số lượng khớp PO; file sai giá báo đúng dòng, không hiện số tiền; để trống thì lấy giá hợp đồng; lịch không chồng, xe trễ xử lý theo hợp đồng.</td></tr>
+      <tr><td><code>UAT-DP-02</code></td><td>Tạo/nạp đơn xuất, phân bổ, bổ sung ô lấy; hủy đơn đã lấy hàng trước và sau khi quét trả kệ; thử chủ hàng nợ quá hạn.</td><td>Không lấy hàng chủ khác; hủy chỉ xong khi hàng về kệ; phí hủy và giữ hàng đúng hợp đồng.</td></tr>
+      <tr><td><code>UAT-DP-03</code></td><td>Tạo hàng trả, thử file Excel lỗi và ghi dịch vụ.</td><td>Hàng trả chờ QC; file lỗi không nạp một phần; dịch vụ có chứng từ, không hiện số tiền.</td></tr>
+    </tbody></table>
+    <div class="success"><b>Bằng chứng cần lưu</b>File PO, ảnh ASN, lịch cửa, danh sách phân bổ, lệnh bổ sung, phiếu trả và nhật ký lỗi Excel.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 02 · Phần 1/2</span><h1>Vận hành kho: nhận và cất</h1><p>Công việc tại cửa và trên máy quét, từ biên bản đồng kiểm tới khi hàng nằm đúng ô.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <h2>Ai làm việc gì</h2>
+    <div class="role"><b>Văn Hải</b><span>Nhân viên nhận hàng · RECEIVER</span><span class="tag">IN-11</span></div>
+    <div class="role"><b>Quốc Bảo</b><span>Nhân viên xe nâng · FORKLIFT</span><span class="tag">IN-08</span></div>
+    <div class="role"><b>Quốc Việt</b><span>Nhân viên xuất · PICKER</span><span class="tag">OU-03</span></div>
+    <div class="role"><b>Hữu Sơn</b><span>Kiêm xuất và nhận hàng · PICKER + RECEIVER</span><span class="tag">OU-03</span></div>
+    <h2>Luồng làm việc</h2>
+    <ol>
+      <li><b>Đồng kiểm:</b> nhân viên nhận và người giao cùng đếm, ghi hỏng/hết hạn/nhiệt độ và ký hai bên ở IN-11.</li>
+      <li><b>Nhận:</b> quét hàng, lô, hạn dùng và serial ở IN-04/IN-05. Hàng sai hoặc thiếu bằng chứng bị chặn.</li>
+      <li><b>Cất:</b> xe nâng quét LPN, đọc ô gợi ý và quét nhãn ô ở IN-08. Hàng đủ điều kiện mới chuyển Khả dụng. Nước giặt không được đặt sát sữa hoặc gạo; dữ liệu mẫu đã dời nước giặt An Khê sang D-01-1-01.</li>
+      <li><b>Chốt:</b> bàn giao phần còn lệch cho Quản lý kho; không tự duyệt ngoại lệ.</li>
+    </ol>
+    <div class="warn"><b>Vận hành và Điều phối không thấy giá hoặc số tiền</b>Máy chủ phải loại các trường tiền khỏi kết quả trả về, không chỉ giấu trên giao diện. Trong demo, hãy kiểm tra nguyên tắc này ở AD-03 và các ca kiểm liên quan.</div>
+    <h2>Kịch bản UAT · UAT-VH-01</h2>
+    <ul>
+      <li>Ký biên bản, quét nhận, quét serial và cất từng LPN.</li>
+      <li>Thử serial <code>X2-000913</code> đã tồn tại và thử một ô sai.</li>
+      <li>Ngắt mạng sau khi quét, bật lại và gửi đúng mã quét cũ; tồn chỉ được cộng một lần.</li>
+    </ul>
+    <div class="success"><b>Bằng chứng cần lưu</b>Video hoặc ảnh máy quét, mã các lần quét, biên bản và ô cất.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 02 · Phần 2/2</span><h1>Vận hành kho: xuất, chuyển và hàng trả</h1><p>Chỉ ghi sổ khi đúng hàng, đúng nơi và đủ chữ ký.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <h2>Xuất hàng</h2>
+    <div class="flow"><span>OU-03 · Lấy</span><i>→</i><span>OU-04 · Đóng gói</span><i>→</i><span>OU-05 · Bàn giao</span></div>
+    <ul>
+      <li>Quét đúng LPN/lô/serial đã phân bổ. Nếu thiếu tại kệ, ghi lý do; hệ thống báo lấy thiếu và tạo việc kiểm kê.</li>
+      <li>Đối chiếu số lượng và nhiệt độ trước khi đóng kiện.</li>
+      <li>Chỉ đủ chữ ký kho và tài xế hệ thống mới trừ tồn và khóa chứng từ.</li>
+      <li>Hủy trước giao xe thì nhả phân bổ và quét hàng đã lấy về kệ, ghi MOVE chứ không cộng tồn như hàng trả. Đã giao xe thì xử lý qua module Hàng trả.</li>
+    </ul>
+    <h2>Chuyển ô, kiểm kê và hàng trả</h2>
+    <ul>
+      <li><b>TR-02:</b> quét đúng lệnh và ô đích. Lệnh chuyển sang kho khác cần duyệt; hàng trên đường chỉ vào tồn khi kho đến quét nhận.</li>
+      <li><b>CC-02:</b> đếm theo chế độ của kho. Lệch lớn cần người khác đếm lại; không ghi trùng lần quét.</li>
+      <li><b>RT-02:</b> hàng trả luôn vào khu cách ly, tách đạt/hỏng và chụp ảnh khi hỏng.</li>
+      <li><b>IV-02:</b> khi tách/gộp LPN, giữ nguyên ngày nhập, hợp đồng và thông tin lô.</li>
+    </ul>
+    <h2>Kịch bản UAT trên bản sản phẩm</h2>
+    <table class="table"><thead><tr><th>Kịch bản</th><th>Việc cần làm</th><th>Kết quả cần thấy</th></tr></thead><tbody>
+      <tr><td><code>UAT-VH-02</code></td><td>Lấy, đóng gói, ký bàn giao; thử thiếu một chữ ký.</td><td>Sai hàng bị chặn; thiếu ký không trừ tồn; không thấy tiền.</td></tr>
+      <tr><td><code>UAT-VH-03</code></td><td>Chuyển ô, gửi lại lần quét, đếm khi số sổ đang ẩn và phân loại hàng trả.</td><td>Chỉ ghi một lần; người đếm không thấy số sổ; hàng trả chưa bán được.</td></tr>
+    </tbody></table>
+    <div class="success"><b>Bằng chứng cần lưu</b>Ảnh từng bước, phiếu bàn giao, nhật ký quét, ảnh LPN và khu cách ly.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 03</span><h1>Chất lượng</h1><p>Kiểm hàng, khóa hàng có vấn đề và giữ bằng chứng trước khi hàng được dùng tiếp.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="kpis"><div><b>Thu Hà</b><span>Vai trò QC</span></div><div><b>IN-06</b><span>Màn hình mở đầu</span></div><div><b>Không</b><span>Quyền xem giá và số tiền</span></div></div>
+    <h2>Việc thường ngày</h2>
+    <ul>
+      <li><b>IN-06:</b> kiểm đúng cỡ mẫu theo hợp đồng tại ngày nhận; ghi kết quả và nhiệt độ hàng mát.</li>
+      <li><b>IV-03:</b> truy xuất và thu hồi lô; phần đang giữ cho đơn được xử lý theo cài đặt kho.</li>
+      <li><b>IV-04:</b> khóa, mở khóa hoặc báo hỏng có lý do; hàng hủy không được khôi phục.</li>
+      <li><b>CC-02:</b> tham gia đếm và đếm lại khác người. Người đếm không tự duyệt chênh lệch.</li>
+      <li><b>RT-02:</b> phân loại hàng trả tại khu cách ly; hàng hỏng phải có ảnh.</li>
+    </ul>
+    <h2>Kịch bản UAT trên bản sản phẩm</h2>
+    <table class="table"><thead><tr><th>Kịch bản</th><th>Việc cần làm</th><th>Kết quả cần thấy</th></tr></thead><tbody>
+      <tr><td><code>UAT-CL-01</code></td><td>Ghi cỡ mẫu và kết quả QC; thử lô không đạt.</td><td>Hàng chưa QC hoặc không đạt không chuyển Khả dụng.</td></tr>
+      <tr><td><code>UAT-CL-02</code></td><td>Thu hồi lô đang giữ đơn và khóa một phần pallet.</td><td>Phần thu hồi bị khóa; nguồn gốc được giữ nguyên, phân bổ được xử lý theo cài đặt.</td></tr>
+      <tr><td><code>UAT-CL-03</code></td><td>Thu Hà đếm lần 1, Quốc Việt đếm lần 2; thử hàng hỏng thiếu ảnh.</td><td>Hai người được ghi rõ; thiếu ảnh bị chặn.</td></tr>
+    </tbody></table>
+    <div class="success"><b>Bằng chứng cần lưu</b>Phiếu QC, ảnh mẫu, truy xuất lô, sổ biến động, tên hai người đếm và cảnh báo thiếu ảnh.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 04 · Phần 1/2</span><h1>Ban quản lý kho: duyệt và xử lý ngoại lệ</h1><p>Quyết định có kiểm soát, đúng người và không tự duyệt công việc của mình.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="grid2">
+      <div class="card"><h3>Minh Trí · MANAGER</h3><p>Quản lý kho, được ưu tiên duyệt khi đang có mặt. Kiểm tra cài đặt chung và kết quả vận hành.</p></div>
+      <div class="card"><h3>Hoài Nam · DEPUTY</h3><p>Phó quản lý kho. Chỉ thay Quản lý khi người này vắng; không tự động có mọi quyền làm thay.</p></div>
+    </div>
+    <h2>Quy tắc cần kiểm tra khi duyệt</h2>
+    <ul>
+      <li>Người nhận/người tạo/người đếm không được tự duyệt phần việc của mình.</li>
+      <li>Quản lý đang có mặt thì Phó không duyệt thay được.</li>
+      <li>Hàng gửi có ngoại lệ thì xem hợp đồng: phải chờ chủ hàng đồng ý hay chỉ cần báo.</li>
+      <li>Tiền đền vượt ngưỡng cần người thứ hai; các phiếu của cùng sự cố được cộng để xét ngưỡng.</li>
+      <li>Phiếu đã chốt không sửa. Sai sót phát hiện sau tạo chứng từ điều chỉnh.</li>
+    </ul>
+    <h2>Kịch bản UAT · UAT-QLY-01</h2>
+    <ol>
+      <li>Mở IN-07 và duyệt hàng vượt; mở IN-12 để duyệt hàng cận hạn kèm lý do và ngày xuất chót.</li>
+      <li>Thử người nhận tự duyệt và Phó duyệt khi Quản lý đang có mặt.</li>
+      <li>Chốt phiếu ở IN-09, tải chứng từ hai lần và so nội dung.</li>
+    </ol>
+    <div class="success"><b>Kết quả mong đợi</b>Người làm không tự duyệt, Quản lý được ưu tiên; phiếu chốt bị khóa; hai file tải lại giống nhau.</div>
+    <p class="small">Bằng chứng: lịch sử duyệt, thông báo bị chặn và hai file chứng từ.</p>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 04 · Phần 2/2</span><h1>Ban quản lý kho: kiểm kê, chuyển kho, cài đặt và luật</h1><p>Xem trước ảnh hưởng tới tồn, phí và hợp đồng rồi mới duyệt.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <h2>Các quyết định theo dõi</h2>
+    <table class="table"><thead><tr><th>Phần</th><th>Việc quản lý cần kiểm</th></tr></thead><tbody>
+      <tr><td><code>CC-03 / CC-04</code></td><td>Duyệt lệch, chốt phiếu điều chỉnh và mở khóa ô. Kiểm kê sai làm lệch phí kỳ trước thì bảng phí cũ giữ nguyên. Hợp đồng (CT-05) quyết định ghi khoản chênh vào kỳ đang chạy, lập biên bản riêng hay không tính lại.</td></tr>
+      <tr><td><code>TR-01</code></td><td>Duyệt lệnh chuyển giữa hai kho trước khi xuất; người tạo không tự duyệt.</td></tr>
+      <tr><td><code>RT-03</code></td><td>Chỉ phần đạt được nhập lại; hàng hết hạn không được bán tiếp. Nếu hợp đồng thu phí nhận trả, duyệt xong ghi RETURN_IN; Tân Hòa mẫu là 30.000 đ/phiếu.</td></tr>
+      <tr><td><code>AD-01</code></td><td>Đặt mức chung có ngày hiệu lực; xem hợp đồng nào giữ mức riêng; không tắt module còn việc dở. Mức chung trái luật thì không lưu được.</td></tr>
+      <tr><td><code>CT-06</code></td><td>Duyệt văn bản luật Pháp lý nhập. Trước khi duyệt, xem mức nào của kho đổi và hợp đồng nào thành trái luật. Duyệt trễ thì mức mới tính từ ngày duyệt.</td></tr>
+      <tr><td><code>RP-01 / RP-02 / RP-03</code></td><td>Đối chiếu cảnh báo cận hạn, tồn hiện tại và độ chính xác kiểm kê với dữ liệu nguồn.</td></tr>
+    </tbody></table>
+    <h2>Kịch bản UAT trên bản sản phẩm</h2>
+    <ul>
+      <li><b>UAT-QLY-02:</b> duyệt hàng nội bộ và hàng gửi; thử tự duyệt của người đếm; xử lý sai kiểm kê kỳ trước; chốt phiếu điều chỉnh.</li>
+      <li><b>UAT-QLY-03:</b> duyệt lệnh chuyển giữa hai kho và nhập lại hàng trả, đặt cài đặt mới, rồi đối chiếu báo cáo.</li>
+      <li><b>UAT-QLY-04:</b> mở văn bản luật đang chờ, xem hợp đồng bị ảnh hưởng rồi duyệt; thử Phó duyệt khi Quản lý kho có mặt; thử đặt mức chung thấp hơn luật.</li>
+    </ul>
+    <div class="note"><b>Dấu hiệu cần dừng và báo lỗi</b>Sai tồn hoặc tiền, mất liên kết chứng từ, người không có quyền vẫn duyệt được, phiếu chốt bị đổi, hoặc chủ hàng thấy dữ liệu của người khác.</div>
+    <div class="success"><b>Bằng chứng cần lưu</b>Phiếu điều chỉnh, sổ biến động, dòng phí liên kết, lịch sử duyệt, ảnh cài đặt và báo cáo đối chiếu.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 05 · Phần 1/2</span><h1>Kế toán: tập hợp và lập bảng phí</h1><p>Mọi số tiền đều có nguồn từ hợp đồng, ngày lưu kho và chứng từ.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="grid2">
+      <div class="card"><h3>Thanh Mai · ACCOUNTANT</h3><p>Kế toán kho. Tập hợp phát sinh, lập bảng phí, ghi phản hồi và đối soát với chủ hàng.</p></div>
+      <div class="card"><h3>Anh Thư · CHIEF_ACC</h3><p>Kế toán trưởng. Duyệt bảng phí, duyệt kết quả xử lý tranh chấp và chốt kỳ.</p></div>
+    </div>
+    <h2>Luồng tính phí</h2>
+    <div class="flow"><span>BI-01 · Theo kỳ</span><i>→</i><span>BI-02 · Phát sinh</span><i>→</i><span>BI-03 · Lập và duyệt</span><i>→</i><span>BI-04 · Đối soát</span><i>→</i><span>BI-05 · Chốt kỳ</span></div>
+    <h2>Trước khi trình duyệt, kiểm tra</h2>
+    <ul>
+      <li>Ngày lưu từng pallet, ngày miễn, cách tính theo pallet/diện tích/trọn gói và phí tối thiểu.</li>
+      <li>Phí nhập, xuất, dịch vụ riêng, tiền bồi thường và các dòng điều chỉnh có chứng từ.</li>
+      <li>Đơn giá lấy theo mốc hợp đồng quy định; hàng hết hợp đồng vẫn được tính đúng phần còn lại.</li>
+      <li>Người lập không tự duyệt. Thiếu đơn giá phí xuất thì làm theo hợp đồng: cho xuất và đánh dấu, hoặc chặn. Không tự đoán giá.</li>
+    </ul>
+    <h2>Kịch bản UAT · UAT-KT-01</h2>
+    <ol>
+      <li>Tập hợp ngày lưu, phí nhập/xuất và dịch vụ.</li>
+      <li>Lập bảng cho hợp đồng theo pallet, diện tích và trọn gói.</li>
+      <li>Trình Kế toán trưởng duyệt và kiểm tra người lập không tự duyệt được.</li>
+    </ol>
+    <div class="success"><b>Bằng chứng cần lưu</b>Bảng tính chi tiết, chứng từ nguồn và lịch sử trình duyệt.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 05 · Phần 2/2</span><h1>Kế toán: đối soát, chốt kỳ và file</h1><p>Chỉ khóa số khi hai bên đã thống nhất theo đúng điều kiện hợp đồng.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <h2>Đối soát với chủ hàng</h2>
+    <ul>
+      <li>Ghi câu trả lời kèm email/văn bản. Nếu không đồng ý, ghi theo từng dòng và số lượng chủ hàng đưa ra.</li>
+      <li>Còn dòng chưa thống nhất thì xem hợp đồng: chốt phần đã đồng ý và chuyển dòng đó sang kỳ sau, hoặc giữ cả bảng.</li>
+      <li>Quá hạn mà chủ hàng chưa trả lời thì theo hợp đồng: chờ tiếp hoặc coi như đồng ý. Coi như đồng ý rồi vẫn phải chốt kỳ. Văn bản mẫu <code>VB-2701-02</code> chỉ cho chờ tiếp, từ 01/04/2027.</li>
+      <li>Kế toán trưởng duyệt kết quả thống nhất trước khi chốt. Sau chốt, chỉnh bằng dòng điều chỉnh vào kỳ phù hợp.</li>
+      <li>Với phí theo tháng/diện tích, số thống nhất là số ngày. Hệ thống chạy lại cả bảng và tự tính lại phí tối thiểu; chốt kỳ, Excel và cổng chủ hàng dùng cùng số sau thống nhất.</li>
+    </ul>
+    <h2>File và đối chiếu</h2>
+    <ul>
+      <li>File xuất gắn với chứng từ đã sinh ra nó; tải lại phải đúng bản gốc.</li>
+      <li>Xem được lịch sử file chưa chắc tải được file. File phí và file nhập kho cần quyền tải riêng, đặt ở AD-02.</li>
+      <li>Đối chiếu tồn trên RP-02 và tổng phí trên PT-03 với cùng dữ liệu nguồn.</li>
+    </ul>
+    <h2>Kịch bản UAT trên bản sản phẩm</h2>
+    <table class="table"><thead><tr><th>Kịch bản</th><th>Việc cần làm</th><th>Kết quả cần thấy</th></tr></thead><tbody>
+      <tr><td><code>UAT-KT-02</code></td><td>Ghi tranh chấp, nhập số đã thống nhất, duyệt và chốt. Thử Tân Hòa 30/31 ngày, An Khê bớt một ngày thuê m² và Bình An có phí tối thiểu.</td><td>Tân Hòa còn 14.516.129 đ; An Khê còn 9.050.323 đ; Bình An vẫn 500.000 đ. Khi hai đơn giá cùng tồn tại, chỉ dòng có bill_line_id được chọn mới đổi; dòng không bị tranh chấp không được sửa. Chốt và Excel dùng đúng số sau thống nhất.</td></tr>
+      <tr><td><code>UAT-KT-03</code></td><td>Tải lại file, đối chiếu tồn và mở cùng bảng phí trên cổng.</td><td>File không đổi; tồn và tổng phí khớp nguồn.</td></tr>
+    </tbody></table>
+    <div class="success"><b>Bằng chứng cần lưu</b>Email phản hồi, biên bản thống nhất, bảng chốt, hai file tải lại và ảnh đối chiếu.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 06</span><h1>Pháp lý</h1><p>Biến thỏa thuận với đối tác thành điều khoản hệ thống có thể đọc và kiểm tra.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="kpis"><div><b>Khánh Vy</b><span>Vai trò LEGAL</span></div><div><b>CT-01</b><span>Màn hình mở đầu</span></div><div><b>Có</b><span>Quyền xem giá và số tiền</span></div></div>
+    <h2>Việc thường ngày</h2>
+    <ul>
+      <li><b>CT-01/CT-02:</b> tạo, kích hoạt, theo dõi hết hạn, gia hạn hoặc thanh lý hợp đồng.</li>
+      <li><b>CT-03:</b> nhập giá mua cho hàng nội bộ hoặc giá trị khai báo cho hàng gửi; nhập hạn dùng tối thiểu.</li>
+      <li><b>CT-04:</b> nhập phí lưu kho, nhập, xuất và phí riêng; ghi rõ phạm vi nếu có nhiều cách tính. Phí hủy đơn dùng mã <code>ORDER_CANCEL</code>, phí nhận hàng trả dùng <code>RETURN_IN</code>.</li>
+      <li><b>CT-05:</b> đặt chính sách riêng theo module. Mục trống dùng mức chung. Quy tắc cứng không đổi được, mức trái luật không lưu được.</li>
+      <li><b>CT-06:</b> luật đổi thì nhập giới hạn mới kèm văn bản và ngày hiệu lực, gửi Quản lý kho duyệt. Xem tab hợp đồng trái luật để biết cần làm phụ lục cho ai.</li>
+      <li>Phụ lục/thanh lý lùi ngày chỉ được thực hiện khi hợp đồng cho phép và phải có người thứ hai duyệt. Phiếu đã chốt giữ nguyên.</li>
+    </ul>
+    <h2>Kịch bản UAT trên bản sản phẩm</h2>
+    <table class="table"><thead><tr><th>Kịch bản</th><th>Việc cần làm</th><th>Kết quả cần thấy</th></tr></thead><tbody>
+      <tr><td><code>UAT-PL-01</code></td><td>Soạn hợp đồng, nhập mã hàng và biểu phí, kích hoạt.</td><td>Thiếu dữ liệu bị chặn; không nhầm giá mua với giá trị khai báo.</td></tr>
+      <tr><td><code>UAT-PL-02</code></td><td>Đặt mức riêng, để trống mục khác và nhập giá trị ngoài khoảng.</td><td>Nguồn giá trị rõ ràng; giá trị sai bị chặn; quy tắc cứng chỉ đọc.</td></tr>
+      <tr><td><code>UAT-PL-03</code></td><td>Tạo phụ lục lùi ngày, thử thanh lý với hợp đồng không cho phép.</td><td>Đúng người duyệt; phiếu chốt giữ nguyên; phiếu chưa chốt được đánh dấu duyệt lại.</td></tr>
+      <tr><td><code>UAT-PL-04</code></td><td>Nhập văn bản luật mới, gửi duyệt; mở danh sách hợp đồng trái luật và làm phụ lục cho Minh Phát.</td><td>Danh sách nêu đúng hợp đồng và ngày bắt đầu trái; ký phụ lục xong thì hợp đồng ra khỏi danh sách.</td></tr>
+    </tbody></table>
+    <div class="note"><b>Ví dụ có sẵn trong demo</b>Hợp đồng <code>HD-2026-014</code> của Minh Phát kiểm 5% số thùng. Văn bản mẫu <code>VB-2701-01</code> đòi ít nhất 10% từ 01/03/2027. Trước ngày đó kho vẫn kiểm 5%. Từ 01/03 kho kiểm 10%, dù phụ lục chưa ký.</div>
+    <div class="success"><b>Bằng chứng cần lưu</b>Hợp đồng/phụ lục PDF, ảnh cấu hình, nguồn từng giá trị và lịch sử duyệt.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Bộ phận 07</span><h1>Quản trị hệ thống</h1><p>Chuẩn bị người dùng, dữ liệu và quyền để mỗi bộ phận chỉ thấy việc của mình.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <div class="kpis"><div><b>Đức Quân</b><span>Vai trò ADMIN</span></div><div><b>AD-03</b><span>Màn hình mở đầu</span></div><div><b>Không</b><span>Quyền xem giá và số tiền</span></div></div>
+    <h2>Việc thường ngày</h2>
+    <ul>
+      <li><b>MD-01–03:</b> quản lý SKU, quy đổi, nhóm hàng và đối tác; nạp Excel đúng toàn bộ file mới ghi. SKU đã có tồn không đổi nhóm.</li>
+      <li><b>LO-01–03:</b> quản lý khu/ô, tải trọng, nhiệt độ, khu riêng và in nhãn vị trí.</li>
+      <li><b>AD-01:</b> bật/tắt module theo kho; không tắt module nền hoặc module còn việc dở.</li>
+      <li><b>AD-02:</b> phân quyền theo từng việc, tách Làm/Duyệt; quản lý ủy quyền có ngày kết thúc.</li>
+      <li><b>AD-03:</b> xếp người vào bộ phận, chọn vai trò, màn hình mở đầu và quyền xem tiền; xem thử trải nghiệm của họ.</li>
+      <li><b>PT/IG/RP:</b> kiểm tra cổng chủ hàng, nhật ký file và quyền báo cáo trên cùng phạm vi kho.</li>
+    </ul>
+    <h2>Kịch bản UAT trên bản sản phẩm</h2>
+    <table class="table"><thead><tr><th>Kịch bản</th><th>Việc cần làm</th><th>Kết quả cần thấy</th></tr></thead><tbody>
+      <tr><td><code>UAT-HT-01</code></td><td>Tạo dữ liệu gốc, nạp Excel, cấu hình ô và in nhãn.</td><td>File lỗi không ghi một phần; ô có hàng không bị đổi sai; nhãn quét đúng.</td></tr>
+      <tr><td><code>UAT-HT-02</code></td><td>Gán bộ phận/vai trò, thử ủy quyền, tự duyệt và quyền xem tiền.</td><td>Vai trò ngoài bộ phận bị chặn; ủy quyền hết hạn tự thu; API không trả trường tiền cho người không có quyền.</td></tr>
+      <tr><td><code>UAT-HT-03</code></td><td>Bật/tắt module và xem cổng bằng các chủ hàng khác nhau.</td><td>Menu đổi theo quyền; chủ hàng này không mở được dữ liệu của chủ khác.</td></tr>
+    </tbody></table>
+    <div class="success"><b>Bằng chứng cần lưu</b>File nạp, ảnh sơ đồ/nhãn, ma trận quyền, tài khoản thử và nhật ký API.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Người dùng bên ngoài</span><h1>Chủ hàng trên cổng đối tác</h1><p>Tự xem tồn, gửi yêu cầu và phản hồi mà không thấy dữ liệu của chủ hàng khác.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <h2>Tài khoản mẫu</h2>
+    <table class="table"><thead><tr><th>Chủ hàng</th><th>Tài khoản mẫu</th><th>Chế độ</th></tr></thead><tbody>
+      <tr><td>Thực phẩm Minh Phát · NCC-001</td><td><code>portal.minhphat</code></td><td>Gửi yêu cầu và phản hồi</td></tr>
+      <tr><td>Thiết bị Đông Sơn · NCC-002</td><td><code>portal.dongson</code></td><td>Cần văn bản ký cho xác nhận</td></tr>
+      <tr><td>Gia dụng Tân Hòa · NCC-004</td><td><code>portal.tanhoa</code></td><td>Chỉ xem</td></tr>
+      <tr><td>Hóa phẩm Bình An · NCC-005</td><td><code>portal.binhan</code></td><td>Hết hợp đồng: chỉ gửi yêu cầu xuất hàng cũ</td></tr>
+      <tr><td>Hóa phẩm An Khê · NCC-003</td><td><code>portal.ankhe</code></td><td>Đang nợ quá hạn: hợp đồng chọn giữ hàng</td></tr>
+    </tbody></table>
+    <div class="warn"><b>Chủ hàng (owner) không lấy từ ô nhập hoặc tham số do người dùng gửi</b>Máy chủ phải suy ra chủ hàng từ tài khoản đã đăng nhập. Sửa địa chỉ trang (URL) không mở được dữ liệu của người khác.</div>
+    <h2>Việc có thể làm</h2>
+    <ul>
+      <li><b>PT-01:</b> xem tồn của mình và gửi yêu cầu nhập/xuất. Yêu cầu mới chờ kho xác nhận rồi mới thành phiếu. Hết hợp đồng chỉ chặn nhập thêm, vẫn cho xuất hàng cũ; nợ quá hạn có giữ hàng hay không theo hợp đồng.</li>
+      <li><b>PT-02:</b> đồng ý hoặc từ chối ngoại lệ khi hợp đồng cho phép. Từ chối cần lý do; không trả lời lại yêu cầu cũ.</li>
+      <li><b>PT-03:</b> xem bảng phí đã gửi trở đi và từng dòng tính. Bảng nháp hoặc đang chờ duyệt không hiện trên cổng.</li>
+    </ul>
+    <h2>Kịch bản UAT trên bản sản phẩm</h2>
+    <table class="table"><thead><tr><th>Kịch bản</th><th>Việc cần làm</th><th>Kết quả cần thấy</th></tr></thead><tbody>
+      <tr><td><code>UAT-CH-01</code></td><td>Đăng nhập các tài khoản, xem tồn, thử truy cập chủ khác; Bình An gửi xuất hàng cũ rồi thử nhập thêm.</td><td>Chỉ thấy dữ liệu của mình; hết hợp đồng vẫn xuất hàng cũ nhưng không nhập thêm; yêu cầu chờ kho xem.</td></tr>
+      <tr><td><code>UAT-CH-02</code></td><td>Đồng ý, từ chối thiếu lý do, trả lời lại và thử tài khoản chỉ xem.</td><td>Quyết định về đúng chứng từ gốc; không ghi đè câu trả lời cũ; tài khoản chỉ xem không có nút trả lời.</td></tr>
+      <tr><td><code>UAT-CH-03</code></td><td>Đối chiếu bảng phí và thử mở bảng của chủ khác.</td><td>Tổng khớp bảng kế toán đã gửi; mở bảng của chủ khác thì bị chặn và ghi vào nhật ký.</td></tr>
+    </tbody></table>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Chuẩn bị buổi demo</span><h1>Dữ liệu mẫu nên dùng chung</h1><p>Dùng cùng mã để mọi người nói về một tình huống và dễ đối chiếu kết quả.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <table class="table"><thead><tr><th>Dữ liệu</th><th>Mã mẫu</th><th>Dùng để minh họa</th></tr></thead><tbody>
+      <tr><td>Đơn mua hàng</td><td><code>PO-2701-0042</code></td><td>Đối chiếu giá, số lượng và luồng nhập của <code>ASN-270112-001</code>.</td></tr>
+      <tr><td>Phiếu nhập</td><td><code>ASN-270112-001</code></td><td>Đồng kiểm, nhận nhiều SKU và chốt nhập.</td></tr>
+      <tr><td>Pallet sữa tươi</td><td><code>LPN-00000101</code></td><td>Gợi ý ô cất, tải trọng và giữ hàng cho đơn.</td></tr>
+      <tr><td>Pallet nước giặt trên cao</td><td><code>LPN-00000079</code></td><td>Đưa hàng từ tầng 3 xuống <code>D-01-1-02</code> ở TR-03, tách khỏi ô thực phẩm.</td></tr>
+      <tr><td>Pallet sữa chua cận hạn</td><td><code>LPN-00000107</code></td><td>Ưu tiên xuất và xử lý quá ngày xuất chót.</td></tr>
+      <tr><td>Serial đã tồn tại</td><td><code>X2-000913</code></td><td>Kiểm tra chặn serial trùng.</td></tr>
+      <tr><td>Đơn đang lấy hàng</td><td><code>SO-2701-0124</code></td><td>Hủy đơn Đông Sơn, quét serial X2-000931 về B-01-1-02 và ghi phí hủy 50.000 đ. Với SO-2701-0123, ô đang kiểm kê nên phải chờ.</td></tr>
+      <tr><td>Đợt kiểm kê</td><td><code>KK-2701-02</code></td><td>Đếm lại, duyệt chênh lệch và bồi thường hàng gửi.</td></tr>
+      <tr><td>Bảng phí đã gửi</td><td><code>BP-2612-001</code></td><td>Đối soát với Minh Phát và xem trên cổng.</td></tr>
+      <tr><td>Bảng phí nháp</td><td><code>BP-2612-005</code></td><td>Chứng minh bảng nháp không hiện trên cổng chủ hàng.</td></tr>
+      <tr><td>Lệnh chuyển giữa hai kho</td><td><code>TR-2701-03</code></td><td>Duyệt trước khi xuất từ HCM1 sang HN1.</td></tr>
+      <tr><td>Phiếu hàng trả</td><td><code>RT-2701-01</code></td><td>Phân loại tại khu cách ly trước khi nhập lại.</td></tr>
+      <tr><td>Văn bản luật mẫu</td><td><code>VB-2701-01</code></td><td>Mức pháp luật ở CT-06 làm hợp đồng <code>HD-2026-014</code> thành trái luật từ 01/03/2027.</td></tr>
+    </tbody></table>
+    <div class="note"><b>Cách chọn tình huống</b>Mỗi bộ phận nên có một luồng bình thường và ít nhất một tình huống bị chặn. Không chỉ xem màn hình đẹp; cần thử sai dữ liệu, thiếu bằng chứng, sai quyền và gửi lại thao tác.</div>
+    <h2>Trước khi bắt đầu</h2>
+    <ul class="check">
+      <li>Chọn cùng phiên bản demo và ghi rõ thư mục/đường dẫn đang dùng.</li>
+      <li>Phân người theo bộ phận; chủ hàng dùng tài khoản riêng, không dùng chung.</li>
+      <li>Chuẩn bị nơi lưu ảnh, video, file Excel và nhật ký.</li>
+      <li>Thống nhất người ghi nhận góp ý và người quyết định khi có khác biệt nghiệp vụ.</li>
+    </ul>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
+  <header class="hd"><div><span class="eyebrow">Sau buổi demo</span><h1>Ghi góp ý, xử lý và ký kết quả</h1><p>Một vấn đề cần đủ bằng chứng để người khác tái hiện và kiểm tra lại.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <h2>Nội dung cần ghi cho mỗi vấn đề</h2>
+    <ul>
+      <li>Mã góp ý, kịch bản/màn hình/ca kiểm, phiên bản và môi trường.</li>
+      <li>Người kiểm và bộ phận; chủ hàng thì ghi mã đối tác.</li>
+      <li>Các bước theo thứ tự, dữ liệu đã nhập, kết quả mong đợi và kết quả thực tế.</li>
+      <li>Ảnh, video, file, mã quét hoặc phản hồi API; che dữ liệu thật nhạy cảm.</li>
+      <li>Mức độ, người xử lý, trạng thái và hạn. Khi sửa xong, ghi bản sửa và kết quả kiểm lại.</li>
+    </ul>
+    <h2>Chọn mức độ theo tác động</h2>
+    <table class="table"><thead><tr><th>Mức</th><th>Khi nào</th><th>Hạn đề xuất</th></tr></thead><tbody>
+      <tr><td><code>BLOCKER</code></td><td>Sai tồn/tiền, lộ dữ liệu chủ khác, mất chứng từ hoặc không tiếp tục được luồng chính.</td><td>Dừng nghiệm thu; xử lý trong ngày.</td></tr>
+      <tr><td><code>HIGH</code></td><td>Chức năng chính sai hoặc không dùng được, không có cách làm thay an toàn.</td><td>1 ngày làm việc.</td></tr>
+      <tr><td><code>MEDIUM</code></td><td>Có cách làm thay có kiểm soát nhưng vẫn sai một phần.</td><td>3 ngày làm việc.</td></tr>
+      <tr><td><code>LOW</code></td><td>Lỗi trình bày, hướng dẫn hoặc thao tác không làm sai dữ liệu.</td><td>Đợt hoàn thiện gần nhất.</td></tr>
+      <tr><td><code>IDEA</code></td><td>Nhu cầu nằm ngoài phạm vi đã chốt hoặc chưa chứng minh là lỗi.</td><td>Đưa vào danh sách đề xuất.</td></tr>
+    </tbody></table>
+    <h2>Trước khi ký</h2>
+    <ul class="check">
+      <li>Toàn bộ kịch bản được phân công của bộ phận đã chạy đạt.</li>
+      <li>Không còn BLOCKER hoặc HIGH mở; lỗi đóng đã có người báo kiểm lại.</li>
+      <li>Không còn chênh lệch tồn, tiền, quyền hoặc chứng từ chưa giải thích.</li>
+      <li>Trưởng bộ phận ký phần của mình; Quản lý kho và Kế toán trưởng ký chốt đợt UAT.</li>
+    </ul>
+    <div class="note"><b>Người báo kiểm lại trước khi đóng</b>Người xử lý không tự đóng vấn đề chỉ vì đã sửa. Người báo cần chạy lại trên bản mới và ghi kết quả; nếu vẫn sai, mở lại vấn đề.</div>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<script>
+const symbol = '<svg class="sym" viewBox="0 0 192 156" aria-hidden="true" fill="currentColor"><path d="M13.77.78 52.72 2.31 89.47 39.06 90.89 77.88ZM178.23.78 139.28 2.31 102.53 39.06 101.11 77.88ZM13.77 155.22 52.72 153.69 89.47 116.94 90.89 78.12ZM178.23 155.22 139.28 153.69 102.53 116.94 101.11 78.12ZM.41 78 46.94 33.55V122.45ZM191.59 78 145.06 33.55V122.45Z"/></svg>';
+document.querySelectorAll('.sym').forEach(el => { el.outerHTML = symbol; });
+</script>
+</body>
+</html>
