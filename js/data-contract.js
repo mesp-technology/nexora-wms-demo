@@ -132,7 +132,7 @@ TESTS.push(...[
   ['TC-2513', 'CT-05', 'Đặt riêng chế độ đếm cho một hợp đồng', 'setPolicy', { contract: 'HD-2027-008', key: 'countView', value: 'BLIND', role: 'LEGAL' }, { code: 'SETTING_WAREHOUSE_ONLY' }, 'C15', 'khoa']
 ].map(asTest));
 SCREENS.push(
-  { id: 'CT-01', name: 'Danh sách hợp đồng', one: 'Nhìn một chỗ là biết đối tác nào còn hợp đồng mua bán hay gửi kho, sắp hết hạn hay đã hết.', dev: 'web', roles: ['LEGAL', 'MANAGER', 'DEPUTY', 'ACCOUNTANT', 'CHIEF_ACC'], rules: ['C12', 'C01', 'C02', 'C03'], printFirst: 'gui', printAlso: ['mua'],
+  { id: 'CT-01', name: 'Danh sách hợp đồng', one: 'Nhìn một chỗ là biết đối tác nào còn hợp đồng mua bán hay gửi kho, sắp hết hạn hay đã hết.', dev: 'web', roles: ['LEGAL', 'MANAGER', 'DEPUTY', 'ACCOUNTANT', 'CHIEF_ACC'], rules: ['C12', 'C01', 'C02', 'C03'], printFirst: 'saphet', printAlso: ['gui', 'mua'],
     states: [['ok', 'Tất cả'], ['gui', 'Gửi kho'], ['mua', 'Mua bán'], ['saphet', 'Sắp hết hạn'], ['hethan', 'Không còn hợp đồng'], ['rong', 'Chưa có hợp đồng']],
     stories: [{ id: 'US-2101', as: 'Nhân viên pháp lý', want: 'được báo trước khi hợp đồng hết hạn', so: 'kịp gia hạn, kho không phải ngừng nhận hàng', p: 'Phải có', ac: [
       ['hợp đồng còn 60 ngày', 'mở danh sách', 'hiện nhãn Sắp hết hạn', 'TC-2102'], ['hợp đồng còn 61 ngày', 'mở danh sách', 'vẫn là Đang hiệu lực', 'TC-2103'], ['hôm nay là ngày cuối của hợp đồng', 'mở danh sách', 'hợp đồng vẫn còn hiệu lực', 'TC-2104'], ['hợp đồng hết hạn 12 ngày, chưa có bản mới', 'mở mục Không còn hợp đồng', 'thấy đối tác đó kèm cảnh báo kho đã ngừng nhận hàng', 'TC-2105']] },

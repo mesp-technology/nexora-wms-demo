@@ -13071,11 +13071,243 @@
         ]
       }
     },
+    "/api/v1/bills/{billNo}/carried-resolution": {
+      "post": {
+        "summary": "BI-05 · Chốt kỳ & file Excel",
+        "description": "Khóa số đã thống nhất và lấy file Excel để kế toán xuất hóa đơn.\n\nBộ sườn từ catalog concept; cần được backend xác nhận trước khi phát hành.",
+        "operationId": "post_bi_05_2",
+        "tags": [
+          "BI"
+        ],
+        "x-module": "BI",
+        "x-source-screen": "BI-05",
+        "x-concept": true,
+        "parameters": [
+          {
+            "name": "billNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "BP-Q85-FULL"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Khóa do client tạo cho một lệnh ghi; replay phải trả nguyên status/body lần đầu.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accepted_amounts": {
+                    "type": "object",
+                    "properties": {
+                      "PALLET_OUT|HD-2025-040|40000|": {
+                        "type": "number",
+                        "format": "int64"
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  "approval_id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              },
+              "example": {
+                "accepted_amounts": {
+                  "PALLET_OUT|HD-2025-040|40000|": 0
+                },
+                "approval_id": "a85e…"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả theo contract mẫu.",
+            "headers": {
+              "Idempotency-Replayed": {
+                "description": "true khi response được trả lại từ idempotency record.",
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "accepted": {
+                      "type": "number",
+                      "format": "int64"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "target_topup": {
+                      "type": "number",
+                      "format": "int64"
+                    },
+                    "true_up": {
+                      "type": "number",
+                      "format": "int64"
+                    },
+                    "next_period_line": {
+                      "type": "object",
+                      "properties": {
+                        "fee": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number",
+                          "format": "int64"
+                        },
+                        "source_bill": {
+                          "type": "string"
+                        },
+                        "source_lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "code": "CARRIED_RESOLVED",
+                  "accepted": 0,
+                  "mode": "FULL_PERIOD_TRUE_UP",
+                  "target_topup": 220000,
+                  "true_up": 120000,
+                  "next_period_line": {
+                    "fee": "MIN_TOPUP_TRUEUP",
+                    "amount": 120000,
+                    "source_bill": "BP-Q85-FULL",
+                    "source_lines": [
+                      "PALLET_OUT|HD-2025-040|40000|"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi nghiệp vụ: ROLE_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ROLE_NOT_ALLOWED": {
+                    "value": {
+                      "code": "ROLE_NOT_ALLOWED",
+                      "message": "Vai trò của bạn không được làm việc này."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi nghiệp vụ: APPROVAL_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "APPROVAL_NOT_FOUND": {
+                    "value": {
+                      "code": "APPROVAL_NOT_FOUND",
+                      "message": "Không tìm thấy lượt duyệt hợp lệ. Máy chủ cần đọc approval record, không tin ID do client tự khai."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi nghiệp vụ: BILL_NOT_CLOSED, BILL_NO_CARRIED, CARRIED_AMOUNT_REQUIRED, CARRIED_AMOUNT_INVALID, SETTLE_APPROVAL_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "BILL_NOT_CLOSED": {
+                    "value": {
+                      "code": "BILL_NOT_CLOSED",
+                      "message": "Bảng phí chưa chốt nên chưa có carried để xử lý."
+                    }
+                  },
+                  "BILL_NO_CARRIED": {
+                    "value": {
+                      "code": "BILL_NO_CARRIED",
+                      "message": "Bảng phí này không còn dòng chuyển kỳ cần xử lý."
+                    }
+                  },
+                  "CARRIED_AMOUNT_REQUIRED": {
+                    "value": {
+                      "code": "CARRIED_AMOUNT_REQUIRED",
+                      "message": "Phải ghi kết quả được chấp nhận cho từng dòng chuyển kỳ."
+                    }
+                  },
+                  "CARRIED_AMOUNT_INVALID": {
+                    "value": {
+                      "code": "CARRIED_AMOUNT_INVALID",
+                      "message": "Số tiền carried được chấp nhận phải là số nguyên không âm; backend tính từ kết quả được duyệt, không nhận số tự khai."
+                    }
+                  },
+                  "SETTLE_APPROVAL_REQUIRED": {
+                    "value": {
+                      "code": "SETTLE_APPROVAL_REQUIRED",
+                      "message": "Cần Kế toán trưởng duyệt kết quả thống nhất."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-business-error-codes": [
+          "ROLE_NOT_ALLOWED",
+          "BILL_NOT_CLOSED",
+          "BILL_NO_CARRIED",
+          "CARRIED_AMOUNT_REQUIRED",
+          "CARRIED_AMOUNT_INVALID",
+          "APPROVAL_NOT_FOUND",
+          "SETTLE_APPROVAL_REQUIRED"
+        ]
+      }
+    },
     "/api/v1/bills/{billNo}/export.xlsx": {
       "get": {
         "summary": "BI-05 · Chốt kỳ & file Excel",
-        "description": "Khóa số đã thống nhất và lấy file Excel để kế toán xuất hóa đơn.\n\nBộ sườn từ catalog concept; cần được backend xác nhận trước khi phát hành.\n\nBiến thể BI-05 được gộp vào cùng route, xem example bi-05_get_bi_05_3.",
-        "operationId": "get_bi_05_2",
+        "description": "Khóa số đã thống nhất và lấy file Excel để kế toán xuất hóa đơn.\n\nBộ sườn từ catalog concept; cần được backend xác nhận trước khi phát hành.\n\nBiến thể BI-05 được gộp vào cùng route, xem example bi-05_get_bi_05_4.",
+        "operationId": "get_bi_05_3",
         "tags": [
           "BI"
         ],
@@ -13119,7 +13351,7 @@
                       "total": 15000000
                     }
                   },
-                  "bi-05_get_bi_05_3": {
+                  "bi-05_get_bi_05_4": {
                     "value": {
                       "rows": 2,
                       "total": 552000,
@@ -13200,8 +13432,8 @@
           "BI-05"
         ],
         "x-variant-operation-ids": [
-          "get_bi_05_2",
-          "get_bi_05_3"
+          "get_bi_05_3",
+          "get_bi_05_4"
         ]
       }
     },
@@ -18334,7 +18566,8 @@
                     "HD-2026-021",
                     "HD-2025-087",
                     "HD-2026-034",
-                    "HD-2027-060"
+                    "HD-2027-060",
+                    "HD-2027-Q85-C"
                   ],
                   "keep": [
                     "HD-2026-033"
