@@ -55,6 +55,9 @@ const RULES_IN = {
 const DECISIONS_OPEN = [
 ];
 const DECISIONS_DONE = [
+  { id: 'Q83', on: '26/12/2026', t: 'Hàng khách trả nhập lại kho tính tiền lưu kho từ ngày nào', then: 'Hợp đồng chọn một trong ba cách. Không ghi thì tính từ ngày nhập lại, như hàng mới nhập. Đặt lên pallet đang có thì không thêm tiền. Thêm vào RT-03 và CT-05.' },
+  { id: 'Q82', on: '26/12/2026', t: 'Đối tác hết hợp đồng, không lấy hàng, không trả tiền', then: 'Chờ 30 ngày, gửi thông báo, chờ trả lời 45 ngày; cả hai sửa được theo hợp đồng. Mặc định kho tiếp tục giữ và tính phí. Chỉ bán để trừ nợ khi hợp đồng cho phép và đủ hồ sơ. Thêm màn hình CT-09.' },
+  { id: 'Q81', on: '26/12/2026', t: 'Một xe chở nhiều đơn thì ký thế nào', then: 'Ký một biên bản cho cả chuyến, kèm bảng kê. Chủ hàng muốn ký riêng thì ghi trong hợp đồng. Đơn có vấn đề để lại kho, xe vẫn đi. Thêm màn hình OU-06.' },
   { id: 'Q80', on: '26/12/2026', t: 'Phiếu ngoại lệ hết hạn khi hàng đã lấy mà chưa giao', then: 'Quản lý kho gia hạn cho đúng số đã lấy, hoặc hủy đơn và trả hàng về kệ. Phiếu dính tới nợ thì Kế toán trưởng duyệt cùng. Thêm vào CT-08.' },
   { id: 'Q79', on: '26/12/2026', t: 'Thuê diện tích thì được dành bao nhiêu ô kệ', then: 'Đi theo số m² thuê. Mức khởi đầu 8 ô cho mỗi 10 m², hợp đồng ghi được mức khác ở CT-05.' },
   { id: 'Q78', on: '26/12/2026', t: 'Đổi bước mà phí chưa khớp thì làm sao', then: 'Hệ thống báo bước chưa có phí và phí không còn việc. Pháp lý quyết định, hệ thống không chặn lưu và không tự đổi giá. Xem ở CT-07.' },

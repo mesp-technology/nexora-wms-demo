@@ -181,6 +181,19 @@ Object.assign(RULES, (() => {
     const qty = RULES.termsOn(c, on).otherFees.find(f => f.code === 'RETURN_IN')?.per === 'ITEM' ? qtyBase : 1;
     return yes('OK', { billable: { RETURN_IN: qty, rate: fee.rate, amount: fee.rate * qty, contract: fee.contract, ...(doc ? { doc } : {}) } });
   }
+  // Hàng trả nhập lại thì tính tiền lưu kho từ ngày nào, theo hợp đồng. ontoLpn: hàng đặt lên pallet đang có của chính chủ hàng nên không thêm pallet.
+  function returnStorage({ supplier, originalOn, returnedOn, restockedOn, until, mode, ontoLpn }) {
+    const c = RULES.termOn(supplier, restockedOn, 'STORE') || RULES.latestContract(supplier, restockedOn);
+    if (!c) return no('CONTRACT_MISSING');
+    if (!RULES.termsOn(c, restockedOn).fees.PALLET_DAY) return yes('RT_STORAGE_NONE', { why: 'NOT_BY_PALLET' });
+    if (ontoLpn) return yes('RT_STORAGE_NONE', { why: 'SAME_PALLET', lpn: ontoLpn });
+    const from = mode || RULES.policyOf(c, 'rtStorageFrom', restockedOn).value;
+    if ((from === 'RETURN_DATE' && !returnedOn) || (from === 'ORIGINAL_DATE' && !originalOn)) return no('RT_STORAGE_DATE_MISSING');
+    const stay = { owner: supplier, fill: 100, in: from === 'RETURN_DATE' ? returnedOn : restockedOn, out: null, ...(from === 'ORIGINAL_DATE' ? { priceOn: originalOn } : {}) };
+    if (!until) return yes('RT_STORAGE', { mode: from, stay });
+    const { days } = RULES.storageDays({ supplier, stay, from: stay.in, to: until }), rate = RULES.feeRateTerm({ supplier, receivedOn: stay.priceOn || stay.in, on: until, feeType: 'PALLET_DAY' });
+    return yes('RT_STORAGE', { mode: from, stay, days, rate: rate.rate, amount: days * rate.rate });
+  }
   // Hàng trả đạt nhưng hạn còn lại ngắn hơn mức giao tối thiểu của chủ hàng thì không nhập lại; làm gì tiếp theo mục rtShortLifeMode
   function returnShelf({ owner, expiry, on = SEED.today }) {
     if (!expiry) return yes('OK');
@@ -205,7 +218,7 @@ Object.assign(RULES, (() => {
   }
 
   // RT-03: qcStatus và kết quả phân loại đọc từ bản ghi máy chủ, không nhận boolean do request tự khai
-  function approveReturn({ returnCode, decision = 'RESTOCK', role, user, managerPresent = false, on = SEED.today }) {
+  function approveReturn({ returnCode, decision = 'RESTOCK', ontoLpn, role, user, managerPresent = false, on = SEED.today }) {
     const stop = RULES.deny('rt.approve', { role, user, managerPresent });
     if (stop) return no(stop);
     const rt = returnOf(returnCode);
@@ -224,8 +237,9 @@ Object.assign(RULES, (() => {
       if (!(rt.goodBase > 0)) return no('RT_NOTHING_TO_RESTOCK');
       const fee = c ? returnFee({ supplier: rt.owner, stage: 'ON_RESTOCK', qtyBase: rt.qtyBase, doc: returnCode, on }) : null;
       if (fee && !fee.ok) return fee;
-      const billable = fee?.billable;
-      return yes('RT_RESTOCKED', { status: 'RESTOCKED', stockStatus: 'AVAILABLE', movement: 'RETURN_IN', qtyBase: rt.goodBase, damagedKept: rt.damagedBase, ...(billable ? { billable } : {}) });
+      const billable = fee?.billable, ref = SEED.shippedRefs.find(s => s.order === rt.refOrder && s.sku === rt.sku && s.owner === rt.owner), storage = c ? returnStorage({ supplier: rt.owner, originalOn: ref?.receivedOn, returnedOn: rt.receivedOn, restockedOn: on, ontoLpn }) : null;
+      if (storage && !storage.ok) return storage;
+      return yes('RT_RESTOCKED', { status: 'RESTOCKED', stockStatus: 'AVAILABLE', movement: 'RETURN_IN', qtyBase: rt.goodBase, damagedKept: rt.damagedBase, ...(storage?.stay ? { storage: storage.stay } : {}), ...(billable ? { billable } : {}) });
     }
     if (decision === 'RETURN_SUPPLIER') {
       if (rt.type !== 'SUPPLIER_RETURN') return no('RT_DECISION_INVALID');
@@ -235,5 +249,5 @@ Object.assign(RULES, (() => {
     return no('RT_DECISION_INVALID');
   }
 
-  return { createTransfer, replenishPlan, approveTransfer, executeTransferScan, receiveTransfer, createReturn, returnFee, returnShelf, classifyReturn, approveReturn };
+  return { createTransfer, replenishPlan, approveTransfer, executeTransferScan, receiveTransfer, createReturn, returnFee, returnStorage, returnShelf, classifyReturn, approveReturn };
 })());

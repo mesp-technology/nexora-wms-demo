@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="NexoraWMS">
+  <rect width="64" height="64" rx="12" fill="#151918"/>
+  <polygon fill="#DAB660" points="8,24 32,12 32,24 56,12 56,28 8,28"/>
+  <polygon fill="#DAB660" points="8,32 20,32 20,52 8,52"/>
+  <polygon fill="#DAB660" points="24,40 40,40 40,52 24,52"/>
+  <polygon fill="#DAB660" points="44,32 56,32 56,52 44,52"/>
+</svg>

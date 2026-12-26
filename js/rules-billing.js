@@ -21,7 +21,9 @@ Object.assign(RULES, (() => {
 
   // Pallet có bị tính tiền lưu kho vào ngày d không
   function chargeable(stay, d, supplier) {
-    if (d < addDays(stay.in, setting(supplier, 'freeStorageDays', stay.in))) return false;
+    // priceOn: hàng trả nhập lại theo giá của lần nhập đầu. Ngày miễn phí cũng đếm từ lần đó nên không được miễn thêm.
+    const start = stay.priceOn || stay.in;
+    if (d < stay.in || d < addDays(start, setting(supplier, 'freeStorageDays', start))) return false;
     if (stay.faultFrom && d >= stay.faultFrom) return false;
     return !stay.out || d < stay.out || (d === stay.out && setting(supplier, 'storageDayMode', d) === 'BOTH');
   }
@@ -56,7 +58,7 @@ Object.assign(RULES, (() => {
       // Phí theo pallet: bỏ qua pallet nằm trong diện tích đã thuê, để không thu hai lần
       const groups = new Map();
       for (const s of mine) if (s.in <= d && !s.rented && chargeable(s, d, supplier)) {
-        const r = RULES.feeRateTerm({ supplier, receivedOn: s.in, on: d, feeType: 'PALLET_DAY' });
+        const r = RULES.feeRateTerm({ supplier, receivedOn: s.priceOn || s.in, on: d, feeType: 'PALLET_DAY' });
         if (r.notCharged) continue;
         if (!r.ok) { if (!t.fees.M2_MONTH && !t.fees.MONTH_FLAT) lack('PALLET_DAY', d, r); continue; }
         const k = `${r.contract}|${r.rate}`, g = groups.get(k) || { r, n: 0, fill: 0 }; g.n++; g.fill += s.fill; groups.set(k, g);

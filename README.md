@@ -15,7 +15,7 @@ Cần Chrome/Chromium. Nếu công cụ không tự tìm thấy, đặt biến `
 
 ## Kiểm thử với người dùng
 
-Mục **Kiểm thử → Theo bộ phận & góp ý** gồm 28 kịch bản kiểm thử chấp nhận của người dùng (UAT), phân cho bảy bộ phận nội bộ và chủ hàng bên ngoài. Mỗi kịch bản ghi rõ người thực hiện, màn hình, ca kiểm gốc, kết quả mong đợi và bằng chứng cần lưu.
+Mục **Kiểm thử → Theo bộ phận & góp ý** gồm 31 kịch bản kiểm thử chấp nhận của người dùng (UAT), phân cho bảy bộ phận nội bộ và chủ hàng bên ngoài. Mỗi kịch bản ghi rõ người thực hiện, màn hình, ca kiểm gốc, kết quả mong đợi và bằng chứng cần lưu.
 
 Đây là **kế hoạch UAT, chưa phải kết quả nghiệm thu thật**. Catalog không gửi góp ý lên máy chủ; dùng nút **Chép mẫu góp ý** để đưa vào công cụ quản lý lỗi chung của nhóm.
 
@@ -34,5 +34,10 @@ Mục **Kiểm thử → Theo bộ phận & góp ý** gồm 28 kịch bản ki�
 - `js/rules-run.js`, `js/view-run.js`: trang Chạy thử một vòng, từ gửi hàng tới tính phí, gọi lại các hàm trong `rules-*.js`.
 - `js/seed-flex.js`, `js/rules-flex.js`, `js/data-flex.js`, `js/mock-flex.js`: mẫu hình thái đối tác, bước theo hợp đồng, phí ghép và phiếu ngoại lệ một lần.
 - `js/rules-trial.js`, `js/view-partner.js`: trang Thử một đối tác mới.
+- `js/rules-trip.js`, `js/data-trip.js`, `js/mock-trip.js`: chốt một chuyến giao nhiều đơn (OU-06).
+- `js/rules-leftover.js`, `js/data-leftover.js`, `js/mock-leftover.js`: hàng còn lại sau hợp đồng (CT-09).
+- `brand/logo/`: logo nhà kho mái răng cưa, favicon và biểu tượng cho thiết bị; `brand/brand-identity.html` là hướng dẫn sử dụng.
 - `js/data-uat.js`: phân công UAT và quy ước ghi góp ý/báo lỗi.
 - `js/views.js`: khối nội dung dùng chung cho web/PDF.
+
+Thư mục `plans/` chỉ lưu nhật ký và đánh giá nội bộ trên máy, **không đưa vào gói triển khai hoặc web công khai**.

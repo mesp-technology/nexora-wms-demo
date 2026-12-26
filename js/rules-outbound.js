@@ -237,7 +237,7 @@ Object.assign(RULES, (() => {
 
   // OU-05: bàn giao vận chuyển & chốt xuất — đủ hai chữ ký mới được trừ tồn và xuất biên bản/tính phí xuất
   // Đơn lấy từ nhiều ngày nhập khác nhau -> tính PALLET_OUT theo từng pallet/ngày nhập rồi cộng lại
-  function handoverOutbound({ owner, pickerSigned, driverSigned, driverName, vehiclePlate, palletsOut, receivedOn, palletDates, orderNo, on = SEED.today, locked = false, role = 'PICKER', managerPresent = false, debts = SEED.receivables, exception, shipped, work, direct = false } = {}) {
+  function handoverOutbound({ owner, pickerSigned, driverSigned, driverName, vehiclePlate, palletsOut, receivedOn, palletDates, orderNo, order, on = SEED.today, locked = false, role = 'PICKER', managerPresent = false, debts = SEED.receivables, exception, shipped, work, direct = false } = {}) {
     const stop = RULES.deny('handover', { role, managerPresent, on });
     if (stop) return no(stop);
     if (locked) return no('RECORD_LOCKED');
@@ -253,7 +253,7 @@ Object.assign(RULES, (() => {
     if (!pickerSigned || !driverSigned) return no('SIGNATURE_MISSING');
     if (owner !== 'OWN' && !SEED.suppliers.some(s => s.code === owner)) return no('OWNER_UNKNOWN');
     if (owner !== 'OWN' && !RULES.latestContract(owner, on, 'STORE')) return no('CONTRACT_MISSING');
-    const orderRow = orderNo && SEED.outboundOrders.find(x => x.order === orderNo), picked = orderRow ? (orderRow.allocations || []).map(a => ({ sku: a.sku, qty: a.picked || 0 })) : [];
+    const orderRow = order || (orderNo && SEED.outboundOrders.find(x => x.order === orderNo)), picked = orderRow ? (orderRow.allocations || []).map(a => ({ sku: a.sku, qty: a.picked || 0 })) : [];
     const debt = debtHold({ owner, on, debts, exception, order: orderNo, lines: shipped || picked });
     if (debt) return debt;
     // Khi có orderNo, phải đối chiếu đơn: đúng chủ hàng và đã đóng gói xong mới được bàn giao
@@ -266,10 +266,16 @@ Object.assign(RULES, (() => {
       if (o.status !== 'PACKED' && !loose) return no('ORDER_NOT_PACKED', { status: o.status });
     }
     if (owner === 'OWN') return yes('OK', { output: 'DELIVERY_NOTE', locked: true });
-    const fees = buckets.map(b => RULES.feeRateTerm({ supplier: owner, receivedOn: b.receivedOn, on, feeType: 'PALLET_OUT' }));
+    // Phí theo đơn, theo món, theo chuyến: hợp đồng khai trong phí riêng, gắn với việc giao đơn
+    const billable = shipFee({ owner, buckets, on, direct, extra: work ? RULES.eventFees({ supplier: owner, event: 'SHIP', work, on }) : [] });
+    return billable.blockedBy ? no('FEE_RATE_MISSING', { contract: billable.blockedBy }) : yes('OK', { output: 'OUTBOUND_RECEIPT', locked: true, billable });
+  }
+  // Phí xuất theo pallet của một chủ hàng, cộng các khoản phí riêng đã tính sẵn
+  function shipFee({ owner, buckets, on, direct = false, extra = [] }) {
+    const pallets = buckets.reduce((a, b) => a + b.pallets, 0), fees = buckets.map(b => RULES.feeRateTerm({ supplier: owner, receivedOn: b.receivedOn, on, feeType: 'PALLET_OUT' }));
     // Hợp đồng ghi chặn thì phải có đơn giá mới chốt được; mặc định vẫn cho xuất và báo kế toán bổ sung
     const blocked = fees.find(f => !f.ok && f.mode === 'BLOCK');
-    if (blocked) return no('FEE_RATE_MISSING', { contract: blocked.contract });
+    if (blocked) return { blockedBy: blocked.contract };
     // Hàng chuyển thẳng đã thu phí chuyển thẳng lúc nhận thì không thu thêm phí xuất
     const paid = direct && (RULES.termsOn(RULES.termOn(owner, on, 'STORE') || RULES.latestContract(owner, on), on).otherFees || []).some(f => f.event === 'CROSS_DOCK');
     const lines = buckets.map((b, k) => { const fee = fees[k], row = { receivedOn: b.receivedOn, pallets: b.pallets };
@@ -277,11 +283,9 @@ Object.assign(RULES, (() => {
       if (fee.code === 'FEE_INCLUDED') return { ...row, amount: 0, contract: fee.contract, included: true };
       return fee.ok ? { ...row, rate: fee.rate, amount: fee.rate * b.pallets, contract: fee.contract, basis: fee.basis } : { ...row, amount: 0, feeMissing: true };
     });
-    // Phí theo đơn, theo món, theo chuyến: hợp đồng khai trong phí riêng, gắn với việc giao đơn
-    const extra = work ? RULES.eventFees({ supplier: owner, event: 'SHIP', work, on }) : [];
     const amount = lines.reduce((a, l) => a + l.amount, 0) + extra.reduce((a, l) => a + l.amount, 0), missing = lines.some(l => l.feeMissing), single = lines.length === 1 ? lines[0] : null;
-    return yes('OK', { output: 'OUTBOUND_RECEIPT', locked: true, billable: { PALLET_OUT: pallets, amount, lines, ...(extra.length ? { extra } : {}), ...(lines.every(l => l.included) ? { included: true } : {}), ...(single && single.rate ? { rate: single.rate, contract: single.contract, basis: single.basis } : {}), ...(missing ? { feeMissing: true } : {}) } });
+    return { PALLET_OUT: pallets, amount, lines, ...(extra.length ? { extra } : {}), ...(lines.every(l => l.included) ? { included: true } : {}), ...(single && single.rate ? { rate: single.rate, contract: single.contract, basis: single.basis } : {}), ...(missing ? { feeMissing: true } : {}) };
   }
 
-  return { createOutbound, importOrders, allocateOrder, pickScan, packOrder, cancelOutbound, handoverOutbound, debtHold };
+  return { shipFee, createOutbound, importOrders, allocateOrder, pickScan, packOrder, cancelOutbound, handoverOutbound, debtHold };
 })());

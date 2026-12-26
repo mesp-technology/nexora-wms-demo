@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=834">
 <title>NexoraWMS: Hướng dẫn sử dụng demo và nghiệp vụ theo bộ phận</title>
+<link rel="icon" href="../brand/logo/favicon-32.png" sizes="32x32">
+<link rel="icon" href="../brand/logo/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../brand/logo/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../brand/tokens.css">
 <link rel="stylesheet" href="demo-guide.css">
@@ -257,11 +260,11 @@
   <header class="hd"><div><span class="eyebrow">Bộ phận 02 · Phần 2/2</span><h1>Vận hành kho: xuất, chuyển và hàng trả</h1><p>Chỉ ghi sổ khi đúng hàng, đúng nơi và đủ chữ ký.</p></div><span class="sym"></span></header>
   <div class="bd">
     <h2>Xuất hàng</h2>
-    <div class="flow"><span>OU-03 · Lấy</span><i>→</i><span>OU-04 · Đóng gói</span><i>→</i><span>OU-05 · Bàn giao</span></div>
+    <div class="flow"><span>OU-03 · Lấy</span><i>→</i><span>OU-04 · Đóng gói</span><i>→</i><span>OU-05/06 · Bàn giao</span></div>
     <ul>
       <li>Quét đúng LPN/lô/serial đã phân bổ. Nếu thiếu tại kệ, ghi lý do; hệ thống báo lấy thiếu và tạo việc kiểm kê.</li>
       <li>Đối chiếu số lượng và nhiệt độ trước khi đóng kiện.</li>
-      <li>Chỉ đủ chữ ký kho và tài xế hệ thống mới trừ tồn và khóa chứng từ.</li>
+      <li>Chỉ đủ chữ ký kho và tài xế hệ thống mới trừ tồn và khóa chứng từ. Một xe nhiều đơn dùng <b>OU-06</b>: quét đủ kiện, ký một biên bản chuyến kèm bảng kê; đơn có vấn đề thì để lại kèm lý do, xe vẫn đi. Hợp đồng có thể yêu cầu biên bản riêng cho từng đơn.</li>
       <li>Hủy trước giao xe thì nhả phân bổ và quét hàng đã lấy về kệ, ghi MOVE chứ không cộng tồn như hàng trả. Đã giao xe thì xử lý qua module Hàng trả.</li>
     </ul>
     <h2>Chuyển ô, kiểm kê và hàng trả</h2>
@@ -339,7 +342,7 @@
     <table class="table"><thead><tr><th>Phần</th><th>Việc quản lý cần kiểm</th></tr></thead><tbody>
       <tr><td><code>CC-03 / CC-04</code></td><td>Duyệt lệch, chốt phiếu điều chỉnh và mở khóa ô. Kiểm kê sai làm lệch phí kỳ trước thì bảng phí cũ giữ nguyên. Hợp đồng (CT-05) quyết định ghi khoản chênh vào kỳ đang chạy, lập biên bản riêng hay không tính lại.</td></tr>
       <tr><td><code>TR-01</code></td><td>Duyệt lệnh chuyển giữa hai kho trước khi xuất; người tạo không tự duyệt.</td></tr>
-      <tr><td><code>RT-03</code></td><td>Chỉ phần đạt được nhập lại; hàng hết hạn không được bán tiếp. Phí nhận hàng trả thu lúc nào do hợp đồng ghi: khi nhận, khi phân loại xong hoặc khi nhập lại. Tân Hòa thu 30.000 đ/phiếu lúc phân loại xong (RT-02), nên bước này không thu thêm.</td></tr>
+      <tr><td><code>RT-03</code></td><td>Chỉ phần đạt được nhập lại; hàng hết hạn không được bán tiếp. Phí nhận hàng trả thu lúc nào do hợp đồng ghi. Lưu kho mặc định tính từ ngày nhập lại; hợp đồng có thể chọn từ ngày nhận hàng trả hoặc giữ giá lần nhập đầu. Xếp lên pallet còn sẵn của chính chủ hàng thì không thêm phí.</td></tr>
       <tr><td><code>AD-01</code></td><td>Đặt mức chung có ngày hiệu lực; xem hợp đồng nào giữ mức riêng; không tắt module còn việc dở. Mức chung trái luật thì không lưu được.</td></tr>
       <tr><td><code>CT-06</code></td><td>Duyệt văn bản luật Pháp lý nhập. Trước khi duyệt, xem mức nào của kho đổi và hợp đồng nào thành trái luật. Duyệt trễ thì mức mới tính từ ngày duyệt.</td></tr>
       <tr><td><code>RP-01 / RP-02 / RP-03</code></td><td>Đối chiếu cảnh báo cận hạn, tồn hiện tại và độ chính xác kiểm kê với dữ liệu nguồn.</td></tr>
@@ -417,7 +420,7 @@
     <div class="kpis"><div><b>Khánh Vy</b><span>Vai trò LEGAL</span></div><div><b>CT-01</b><span>Màn hình mở đầu</span></div><div><b>Có</b><span>Quyền xem giá và số tiền</span></div></div>
     <h2>Việc thường ngày</h2>
     <ul>
-      <li><b>CT-01/CT-02:</b> tạo, kích hoạt, theo dõi hết hạn, gia hạn hoặc thanh lý hợp đồng.</li>
+      <li><b>CT-01/CT-02:</b> tạo, kích hoạt, gia hạn, thanh lý; <b>CT-09</b> xử lý hàng còn sau hợp đồng, mặc định giữ và tính phí.</li>
       <li><b>CT-03:</b> nhập giá mua cho hàng nội bộ hoặc giá trị khai báo cho hàng gửi; nhập hạn dùng tối thiểu.</li>
       <li><b>CT-04:</b> nhập phí lưu kho, nhập, xuất và phí riêng; ghi rõ phạm vi nếu có nhiều cách tính. Phí chưa có sẵn thì ghép từ bốn phần: việc phát sinh, đơn vị đếm, đơn giá và điều kiện.</li>
       <li><b>CT-05:</b> đặt chính sách riêng, mục trống dùng mức chung. Mức trái luật không lưu được.</li>
@@ -554,7 +557,7 @@
 </section>
 
 <script>
-const symbol = '<svg class="sym" viewBox="0 0 192 156" aria-hidden="true" fill="currentColor"><path d="M13.77.78 52.72 2.31 89.47 39.06 90.89 77.88ZM178.23.78 139.28 2.31 102.53 39.06 101.11 77.88ZM13.77 155.22 52.72 153.69 89.47 116.94 90.89 78.12ZM178.23 155.22 139.28 153.69 102.53 116.94 101.11 78.12ZM.41 78 46.94 33.55V122.45ZM191.59 78 145.06 33.55V122.45Z"/></svg>';
+const symbol = '<svg class="sym" viewBox="4 8 56 48" aria-hidden="true" fill="currentColor"><path d="M4 24 32 8V24L60 8V28H4ZM4 32H16V56H4ZM20 40H44V56H20ZM48 32H60V56H48Z"/></svg>';
 document.querySelectorAll('.sym').forEach(el => { el.outerHTML = symbol; });
 </script>
 </body>

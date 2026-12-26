@@ -6,7 +6,7 @@ const qtyBase = (b, sku) => `${num(b)} ${RULES.item(sku).base}`;
 const qtyUom = (b, sku) => { const u = RULES.item(sku).uoms['thùng']; return u && b % u === 0 ? `${num(b / u)} thùng` : qtyBase(b, sku); };
 const dong = n => `${num(n)}\u00a0đ`;
 const nameOf = c => SEED.suppliers.find(s => s.code === c).name;
-const SYM = c => `<svg class="sym" viewBox="0 0 192 156" aria-hidden="true" fill="${c || 'currentColor'}"><path d="M13.77.78 52.72 2.31 89.47 39.06 90.89 77.88ZM178.23.78 139.28 2.31 102.53 39.06 101.11 77.88ZM13.77 155.22 52.72 153.69 89.47 116.94 90.89 78.12ZM178.23 155.22 139.28 153.69 102.53 116.94 101.11 78.12ZM.41 78 46.94 33.55V122.45ZM191.59 78 145.06 33.55V122.45Z"/></svg>`;
+const SYM = c => `<svg class="sym" viewBox="4 8 56 48" aria-hidden="true" fill="${c || 'currentColor'}"><path d="M4 24 32 8V24L60 8V28H4ZM4 32H16V56H4ZM20 40H44V56H20ZM48 32H60V56H48Z"/></svg>`;
 const chip = ([t, k]) => `<span class="chip k-${k}">${t}</span>`;
 // Biểu tượng trạng thái theo bộ nhận diện: không chỉ phân biệt bằng màu
 const ICON = { RECEIVED: 'M8 2v9M4 7l4 4 4-4M2 13h12', PENDING_QC: 'M8 2 14.5 13.5h-13zM8 6.5v3.5M8 11.7v.3', AVAILABLE: 'M3 8.5 6.5 12 13 4.5', HOLD: 'M5.5 3.5v9M10.5 3.5v9', DAMAGED: 'M4 4l8 8M12 4l-8 8', SCRAPPED: 'M3 5h10M6 5V3h4v2M4.5 5l.7 8h5.6l.7-8' };
@@ -18,7 +18,7 @@ const note = (k, title, text = '') => `<div class="note k-${k}"><b>${title}</b>$
 const kindChip = k => chip(KIND[k]);
 // Hai ô chọn loại hàng khi tạo phiếu
 const kindPick = k => `<div class="seg two pick">${Object.keys(KIND).map(x => `<div class="radio ${x === k ? 'on' : ''}">${KIND[x][0]}${x === 'BUY' ? ` ${P('46')}` : ''}</div>`).join('')}</div>`;
-const kindOf = r => !r.ok || r.code === 'DELIVERY_REJECTED' ? 'r' : /EXPIRING|NO_NEW_INBOUND|LAST_SHIP_PASSED|SHORT_SHELF|OVER|DAMAGED|TEMP_OUT|QC_FAIL|LATE/.test(r.code) ? 'o' : 'g';
+const kindOf = r => !r.ok || r.code === 'DELIVERY_REJECTED' ? 'r' : /EXPIRING|NO_NEW_INBOUND|LAST_SHIP_PASSED|SHORT_SHELF|OVER|DAMAGED|TEMP_OUT|QC_FAIL|LATE|LEFT_NOTICE_DUE|LEFT_DECIDE/.test(r.code) ? 'o' : 'g';
 const verdict = (r, extra = '') => note(kindOf(r), LABELS[r.code], extra);
 
 // Menu dựng từ module kho đã bật và quyền của người đang đăng nhập, không ghi cứng

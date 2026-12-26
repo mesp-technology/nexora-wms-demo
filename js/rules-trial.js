@@ -21,8 +21,8 @@ const TRIAL = (() => {
       locations: [...SEED.locations, ...zone].map(l => ({ ...l, lpn: stored.find(x => x.location === l.code)?.code || null })),
       asns: [{ code: ASN, kind: t.kind, supplier: SUP, status: 'RECEIVING', receivedOn: IN_ON, lines: [{ sku: SKU, expectedBase: w.qty }] }], jointChecks: w.joint ? [{ asn: ASN, signedOn: IN_ON }] : [],
       inventory: stored.map(l => ({ lpn: l.code, unitType: 'PALLET', owner: SUP, sku: SKU, lot: LOT, expiry: null, onHand: l.left, allocated: 0, blocked: 0, status: 'AVAILABLE', location: l.location, receivedOn: IN_ON, termId: NO, asn: ASN })),
-      palletStays: w.lpns.filter(l => l.since).map(l => ({ lpn: l.code, owner: SUP, fill: 100, in: l.since, out: l.out || null, ...(t.fees.M2_MONTH && l.own ? { rented: true } : {}) })),
-      outboundOrders: w.order ? [w.order] : [], shippedRefs: w.shipped ? [{ order: ORDER, owner: SUP, sku: SKU, lot: LOT, qty: w.shipped, shippedOn: w.today }] : [], returns: w.ret ? [w.ret] : [],
+      palletStays: w.lpns.filter(l => l.since).map(l => ({ lpn: l.code, owner: SUP, fill: 100, in: l.since, out: l.out || null, ...(l.priceOn ? { priceOn: l.priceOn } : {}), ...(t.fees.M2_MONTH && l.own ? { rented: true } : {}) })),
+      outboundOrders: w.order ? [w.order] : [], shippedRefs: w.shipped ? [{ order: ORDER, owner: SUP, sku: SKU, lot: LOT, qty: w.shipped, receivedOn: IN_ON, shippedOn: w.today }] : [], returns: w.ret ? [w.ret] : [],
       receivables: w.debt ? [{ owner: SUP, bill: 'BP-THU', amount: 2500000, paidAmount: 0, dueOn: '2027-01-05' }] : [],
       exceptions: w.pass ? [{ code: PASS, kind: 'DEBT', owner: SUP, doc: 'YCX-THU', sku: SKU, max: w.pass, from: out, until: out, reason: 'Chạy thử', status: 'APPROVED', by: 'lan.pln', on: out, approvals: [{ key: 'exception.approve', by: 'tri.mgr' }, { key: 'exception.debt', by: 'thu.acc' }], used: [] }] : []
     }, keep = {};
@@ -151,10 +151,14 @@ const TRIAL = (() => {
         const good = v.returns - v.broken, k = call(() => RULES.classifyReturn({ returnCode: RET, goodBase: good, damagedBase: v.broken, photos: v.broken ? 1 : 0, role: 'QC', user: 'ha.qc', on: w.today }));
         if (!k.ok) return stop('RETURN', k);
         Object.assign(w.ret, { status: 'CLASSIFIED', qcStatus: 'DONE', classifiedBy: 'ha.qc', goodBase: good, damagedBase: v.broken });
-        const back = good ? call(() => RULES.approveReturn({ returnCode: RET, role: 'MANAGER', user: 'tri.mgr', on: w.today })) : null;
+        // Còn pallet của đối tác trên kệ thì đặt hàng trả lên đó. Không còn thì hàng trả thành một pallet mới, tính lưu kho theo hợp đồng.
+        const home = w.lpns.find(l => l.left > 0 && l.location && l.left + good <= per);
+        const back = good ? call(() => RULES.approveReturn({ returnCode: RET, ontoLpn: home?.code, role: 'MANAGER', user: 'tri.mgr', on: w.today })) : null;
         if (back && !back.ok) return stop('RETURN', back);
+        if (home) home.left += good;
+        else if (good) { const p = { code: 'LPN-00000961', left: good }, spot = call(() => RULES.suggest({ sku: SKU, base: good, status: 'RECEIVED', owner: SUP, on: w.today })); if (!spot.ok) return stop('RETURN', spot); Object.assign(p, { location: spot.location, own: t.policy.storageZoneMode !== 'OVERFLOW' || spot.location.startsWith('T-'), since: back.storage?.in || w.today, priceOn: back.storage?.priceOn, returned: true }); w.lpns.push(p); }
         [r, k, back].forEach(y => { if (y?.billable) w.events.push({ owner: SUP, fee: 'RETURN_IN', on: w.today, qty: y.billable.RETURN_IN, doc: RET }); });
-        add('RETURN', 'DONE', 'RETURN_DONE', { good, broken: v.broken, due: r.inspectDueOn });
+        add('RETURN', 'DONE', 'RETURN_DONE', { good, broken: v.broken, due: r.inspectDueOn, onto: home ? home.code : null, storage: !home && good ? back.storage || null : null });
       }
     }
     // Pallet chưa giao hết vẫn nằm ở khu chờ: hết giờ thì lên kệ và tính tiền lưu kho như mọi pallet khác

@@ -23,7 +23,7 @@ Object.assign(LABELS, {
 Object.assign(LABELS, { OWNER_LOT_REQUIRED: 'Hợp đồng yêu cầu chủ hàng chỉ định lô. Chọn lô trước khi phân bổ.' });
 Object.assign(RULES_IN, {
   OU01: { t: 'Mỗi đơn xuất chỉ thuộc một chủ hàng', d: 'Đơn bán xuất hàng của công ty, lệnh xuất hàng gửi xuất hàng của một đối tác. Không gộp nhiều chủ hàng trên cùng một đơn.' },
-  OU02: { t: 'Đối tác hết hợp đồng gửi kho vẫn được xuất hàng về', d: 'Kho chặn nhập thêm nhưng vẫn cho tạo lệnh xuất bình thường cho tới khi hết hàng. Phí xuất tính theo hợp đồng có hiệu lực vào lúc nhập hàng. Đối tác chưa từng có hợp đồng gửi kho thì không được tạo hay chốt lệnh xuất hàng gửi.' },
+  OU02: { t: 'Đối tác hết hợp đồng gửi kho vẫn được xuất hàng về', d: 'Kho chặn nhập thêm nhưng vẫn cho tạo lệnh xuất bình thường cho tới khi hết hàng; quá lâu không lấy thì chuyển sang CT-09. Phí xuất tính theo hợp đồng có hiệu lực vào lúc nhập hàng. Đối tác chưa từng có hợp đồng gửi kho thì không được tạo hay chốt lệnh xuất hàng gửi.' },
   OU03: { t: 'Chọn hàng xuất đúng chủ, hết hạn trước đi trước (FEFO)', d: 'Hệ thống chỉ lấy hàng Khả dụng của đúng chủ hàng. Mặc định hàng có hạn dùng gần nhất đi trước. Hàng Hỏng, Tạm giữ, hết hạn, quá ngày xuất chót hoặc đang bị thu hồi lô được tự động bỏ qua.' },
   OU04: { t: 'Hàng cận hạn đi trước hàng thường', d: 'Lô mang cờ Cận hạn (từ IN-12) đứng đầu. Nếu có nhiều lô cận hạn thì lô có ngày xuất chót sớm hơn đi trước, dù hạn dùng dài hơn. Ví dụ: pallet xuất chót 25/01 đi trước pallet xuất chót 31/01.' },
   OU05: { t: 'Thiếu tồn thì giao một phần, không lấy hàng của chủ khác', d: 'Khi hàng của chủ đó không đủ, hệ thống giữ phần có thể giao và báo phần thiếu. Không mượn hàng của công ty hoặc đối tác khác để bù.' },
@@ -157,6 +157,6 @@ const OUT_FLOW = [
   ['Phân bổ FEFO', 'Hệ thống / Điều phối', 'OU-02', 'ALLOCATED', 'Ưu tiên lô cận hạn, đúng chủ'],
   ['Lấy hàng', 'Nhân viên xuất', 'OU-03', 'PICKING', 'Quét LPN, serial, báo thiếu'],
   ['Đóng gói', 'Nhân viên xuất', 'OU-04', 'PACKED', 'Kiểm đủ, đo nhiệt, đếm pallet'],
-  ['Bàn giao & chốt', 'Kho, Tài xế', 'OU-05', 'SHIPPED', 'Ký hai bên, trừ tồn, tính phí']
+  ['Bàn giao & chốt', 'Kho, Tài xế', 'OU-05', 'SHIPPED', 'Ký hai bên, trừ tồn, tính phí. Xe chở nhiều đơn thì ký cả chuyến ở OU-06']
 ];
 SPEC.push({ id: 'OU', page: 'xuat-kho', group: 'Module Xuất kho', home: 'Tổng quan xuất kho' });
