@@ -26,3 +26,4 @@ html{background:#fff}body.print{display:block;background:#fff;font-size:12.5px;l
 .print .flow.five{grid-template-columns:repeat(5,1fr)}
 .print .print-hide{display:none}
 .print .two-col{columns:2;column-gap:34px}.print .two-col li,.print .two-col .story{break-inside:avoid}.print .two-col .rules{display:block}.print .two-col .rules>li{margin-bottom:12px}
+.cover .doc-meta{margin-top:18px;color:var(--nx-field-ink);font-size:13px;max-width:none}.print.customer .rules>li>div>code,.print.customer .story .tc{display:none}.print .web-link,.print .toc a,.print .stack a{color:var(--nx-info);text-decoration:underline;text-underline-offset:2px}.print .toc td{padding-block:8px}.print .toc td:last-child{white-space:nowrap}.print .toc code{margin-right:8px}
