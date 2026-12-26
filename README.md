@@ -15,7 +15,7 @@ Cần Chrome/Chromium. Nếu công cụ không tự tìm thấy, đặt biến `
 
 ## Kiểm thử với người dùng
 
-Mục **Kiểm thử → Theo bộ phận & góp ý** gồm 31 kịch bản kiểm thử chấp nhận của người dùng (UAT), phân cho bảy bộ phận nội bộ và chủ hàng bên ngoài. Mỗi kịch bản ghi rõ người thực hiện, màn hình, ca kiểm gốc, kết quả mong đợi và bằng chứng cần lưu.
+Mục **Kiểm thử → Theo bộ phận & góp ý** gồm 34 kịch bản kiểm thử chấp nhận của người dùng (UAT), phân cho bảy bộ phận nội bộ và chủ hàng bên ngoài. Mỗi kịch bản ghi rõ người thực hiện, màn hình, ca kiểm gốc, kết quả mong đợi và bằng chứng cần lưu.
 
 Đây là **kế hoạch UAT, chưa phải kết quả nghiệm thu thật**. Catalog không gửi góp ý lên máy chủ; dùng nút **Chép mẫu góp ý** để đưa vào công cụ quản lý lỗi chung của nhóm.
 
