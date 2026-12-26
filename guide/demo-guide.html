@@ -15,7 +15,7 @@
     <div class="brand"><span class="sym"></span><span>NexoraWMS</span></div>
     <h1>Hướng dẫn sử dụng demo và nghiệp vụ theo bộ phận</h1>
     <p class="lead">Cách đọc màn hình, thử các tình huống trong kho, thực hành theo vai trò và ghi nhận góp ý sau buổi demo.</p>
-    <div class="meta"><span>Bản 25/12/2026</span><span>Dữ liệu mẫu · Không phải hệ thống chạy thật</span></div>
+    <div class="meta"><span>Bản 26/12/2026</span><span>Dữ liệu mẫu · Không phải hệ thống chạy thật</span></div>
   </div>
   <footer class="ft"><span>Dành cho người nghiệp vụ, thiết kế, phát triển và kiểm thử</span><span class="no"></span></footer>
 </section>
@@ -29,7 +29,7 @@
       <div class="card"><h3>3. Kiểm tra quy tắc mẫu</h3><p>Mỗi ca kiểm có dữ liệu đầu vào, kết quả mong đợi và trạng thái Đạt/Sai trên bộ quy tắc chạy trong catalog.</p></div>
       <div class="card"><h3>4. Thu thập quyết định</h3><p>Dùng kịch bản theo bộ phận để thực hành, ghi góp ý hoặc báo lỗi, rồi phân công người xử lý và kiểm tra lại.</p></div>
     </div>
-    <div class="warn"><b>Demo không phải hệ thống đang vận hành</b>Đây là trang tài liệu tĩnh. Dữ liệu không được ghi vào máy chủ, không có tài khoản đăng nhập thật và không thay đổi kho thật. Các nút trên giao diện mẫu dùng để minh họa, riêng trang <b>Chạy thử một vòng</b> bấm được từ đầu tới cuối; quy tắc JavaScript đi kèm là bản tham chiếu, chưa phải mã sản phẩm.</div>
+    <div class="warn"><b>Demo không phải hệ thống đang vận hành</b>Đây là trang tài liệu tĩnh. Dữ liệu không được ghi vào máy chủ, không có tài khoản đăng nhập thật và không thay đổi kho thật. Các nút trên giao diện mẫu dùng để minh họa, riêng hai trang <b>Chạy thử một vòng</b> và <b>Thử một đối tác mới</b> bấm được từ đầu tới cuối; quy tắc JavaScript đi kèm là bản tham chiếu, chưa phải mã sản phẩm.</div>
     <h2>Những tài liệu đi kèm</h2>
     <table class="table"><thead><tr><th>Tài liệu</th><th>Dùng khi nào</th></tr></thead><tbody>
       <tr><td><code>index.html</code></td><td>Mở demo tương tác trên trình duyệt.</td></tr>
@@ -110,6 +110,31 @@
 </section>
 
 <section class="page">
+  <header class="hd"><div><span class="eyebrow">Thao tác trên demo</span><h1>Thử một đối tác mới</h1><p>Chọn kiểu hợp tác, sửa điều khoản rồi xem kho làm gì và thu bao nhiêu.</p></div><span class="sym"></span></header>
+  <div class="bd">
+    <p>Mở <b>Thử một đối tác mới</b> ở đầu mục lục. Có sáu kiểu hợp tác. Chọn một kiểu rồi bấm <b>Chạy thử ngay với mẫu này</b> để xem kết quả. Đã sửa mà đổi kiểu khác thì trang hỏi lại trước khi bỏ phần đã sửa.</p>
+    <img class="shot partner" src="assets/partner.jpg" alt="Trang Thử một đối tác mới, đang chọn kiểu Trung chuyển">
+    <p class="caption">Kiểu Trung chuyển: hàng không lên kệ, không nhận hàng trả, thu theo pallet chuyển thẳng.</p>
+    <table class="table"><thead><tr><th>Kiểu hợp tác</th><th>Chuyến hàng điền sẵn</th><th>Cách tính tháng 01/2027</th><th>Kết quả</th></tr></thead><tbody>
+      <tr><td>Gửi hàng theo pallet</td><td>2 pallet, 5 ngày sau xuất 1</td><td>25 ngày × 6.500 đ, 2 lượt nhập và 1 lượt xuất × 40.000 đ</td><td><b>282.500 đ</b></td></tr>
+      <tr><td>Thuê diện tích</td><td>80 m², 3 giờ công</td><td>80 × 120.000 đ và 3 × 90.000 đ</td><td><b>9.870.000 đ</b></td></tr>
+      <tr><td>Trọn gói</td><td>2 pallet, khách trả 4 can</td><td>Một giá mỗi tháng</td><td><b>15.000.000 đ</b></td></tr>
+      <tr><td>Giao hàng lẻ hộ</td><td>20 đơn, mỗi đơn 3 can, trả 2 can</td><td>40 ngày × 6.500 đ, 20 đơn × 9.000 đ, 60 món × 1.200 đ, 1 phiếu trả 15.000 đ</td><td><b>527.000 đ</b></td></tr>
+      <tr><td>Trung chuyển</td><td>2 pallet, xe đến lúc 19 giờ</td><td>2 × 55.000 đ và phụ phí sau 18 giờ 150.000 đ</td><td><b>260.000 đ</b></td></tr>
+      <tr><td>Bán hàng cho công ty</td><td>2 pallet, 360 can</td><td>360 × 119.000 đ, trả cho nhà cung cấp</td><td class="num"><b>42.840.000 đ</b></td></tr>
+    </tbody></table>
+    <h2>Bốn chỗ nên thử</h2>
+    <ul>
+      <li>Tắt bớt bước. Đồng kiểm và ký bàn giao có ổ khóa, không đối tác nào bỏ được.</li>
+      <li>Chọn Trung chuyển rồi đổi Cất lên kệ thành Bắt buộc: trang báo ba chỗ bước và phí chưa khớp.</li>
+      <li>Bấm <b>Thêm một khoản phí</b>, chạy lại thì khoản đó nằm trong bảng phí.</li>
+      <li>Chọn giữ hàng khi còn nợ, đánh dấu đối tác đang nợ rồi chạy: kho dừng ở bước lấy hàng. Nhập số lượng cho phiếu ngoại lệ thì xuất được tới đúng số đó.</li>
+    </ul>
+  </div>
+  <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
+</section>
+
+<section class="page">
   <header class="hd"><div><span class="eyebrow">Thao tác trên demo</span><h1>Thử quy tắc trên màn hình máy quét</h1><p>IN-04 và IN-05 có vùng nhập để bạn tự đổi dữ liệu và xem phản hồi.</p></div><span class="sym"></span></header>
   <div class="bd">
     <h2>IN-04 · Nhận hàng bằng máy quét</h2>
@@ -139,7 +164,7 @@
   <div class="bd">
     <div class="grid3">
       <div class="card"><h3>Bộ ca kiểm</h3><p>Mở <b>Dữ liệu → Bộ ca kiểm</b> để xem toàn bộ ca theo màn hình. Có thể chép dữ liệu nền hoặc toàn bộ ca kiểm dưới dạng JSON.</p></div>
-      <div class="card"><h3>Kiểm thử theo bộ phận</h3><p>Mở <b>Kiểm thử → Theo bộ phận &amp; góp ý</b>. Mỗi kịch bản có người làm, màn hình, ca gốc và bằng chứng cần lưu. Đây là kế hoạch UAT chạy trên bản sản phẩm. Ngoài vùng Tự thử ở IN-04/IN-05, catalog chỉ cho xem trạng thái mẫu và ca kiểm; không tạo phiếu, duyệt, tải file hay đăng nhập.</p></div>
+      <div class="card"><h3>Kiểm thử theo bộ phận</h3><p>Mở <b>Kiểm thử → Theo bộ phận &amp; góp ý</b>. Mỗi kịch bản có người làm, màn hình, ca gốc và bằng chứng cần lưu. Đây là kế hoạch UAT chạy trên bản sản phẩm. Ngoài hai trang chạy thử và vùng Tự thử ở IN-04/IN-05, catalog chỉ cho xem trạng thái mẫu và ca kiểm; không tạo phiếu, duyệt, tải file hay đăng nhập.</p></div>
       <div class="card"><h3>Mẫu góp ý</h3><p>Bấm <b>Chép mẫu góp ý</b>, rồi dán vào công cụ quản lý lỗi chung của nhóm. Catalog không tự gửi nội dung đi.</p></div>
     </div>
     <img class="shot uat" src="assets/uat-feedback.jpg" alt="Mẫu ghi góp ý trong demo NexoraWMS">
@@ -183,12 +208,13 @@
     <ul>
       <li>Nạp PO (cột Đơn giá được để trống) hoặc nhận yêu cầu gửi hàng; tạo phiếu nhập và giữ đúng số lượng còn được giao.</li>
       <li>Đặt cửa và khung giờ, kiểm tra lịch trực do Ban quản lý kho bố trí; xử lý xe trễ theo hợp đồng.</li>
+      <li>Cần vượt mức hợp đồng đúng một lần (xe trễ, giao dư, còn nợ) thì lập phiếu ngoại lệ ở CT-08 và chờ duyệt.</li>
       <li>Tạo đơn xuất, phân bổ đúng chủ hàng và thứ tự lô; tạo lệnh chuyển hoặc bổ sung ô lấy.</li>
       <li>Hủy đơn chưa giao xe kèm lý do; nếu đã lấy hàng thì phải quét trả kệ. Phí hủy và giữ hàng khi nợ quá hạn đọc từ hợp đồng.</li>
       <li>Ghi yêu cầu hàng trả, dịch vụ phát sinh và trao đổi file Excel với các bộ phận khác.</li>
     </ul>
     <h2>Màn hình cần biết</h2>
-    <p><span class="tag">IN-01</span><span class="tag">IN-02</span><span class="tag">IN-03</span><span class="tag">OU-01</span><span class="tag">OU-02</span><span class="tag">TR-01</span><span class="tag">TR-03</span><span class="tag">RT-01</span><span class="tag">CC-01</span><span class="tag">BI-02</span><span class="tag">IG-01</span><span class="tag">IG-02</span></p>
+    <p><span class="tag">IN-01</span><span class="tag">IN-02</span><span class="tag">IN-03</span><span class="tag">OU-01</span><span class="tag">OU-02</span><span class="tag">TR-01</span><span class="tag">TR-03</span><span class="tag">RT-01</span><span class="tag">CC-01</span><span class="tag">BI-02</span><span class="tag">CT-08</span><span class="tag">IG-01</span><span class="tag">IG-02</span></p>
     <h2>Kịch bản UAT trên bản sản phẩm</h2>
     <table class="table"><thead><tr><th>Kịch bản</th><th>Việc cần làm</th><th>Kết quả cần thấy</th></tr></thead><tbody>
       <tr><td><code>UAT-DP-01</code></td><td>Nạp file PO hợp lệ ở TC-205 (<code>PO-2701-0061</code>), tạo ASN (phiếu nhập dự kiến), đặt cửa và thử xe trễ. Nạp thêm file sai giá ở TC-211 và file để trống đơn giá ở TC-223.</td><td>Số lượng khớp PO; file sai giá báo đúng dòng, không hiện số tiền; để trống thì lấy giá hợp đồng; lịch không chồng, xe trễ xử lý theo hợp đồng.</td></tr>
@@ -290,6 +316,7 @@
       <li>Người nhận/người tạo/người đếm không được tự duyệt phần việc của mình.</li>
       <li>Quản lý đang có mặt thì Phó không duyệt thay được.</li>
       <li>Hàng gửi có ngoại lệ thì xem hợp đồng: phải chờ chủ hàng đồng ý hay chỉ cần báo.</li>
+      <li>Phiếu ngoại lệ ở CT-08 chỉ dùng cho một chứng từ, có số lượng tối đa và ngày hết hạn. Phiếu xuất hàng khi còn nợ cần thêm Kế toán trưởng duyệt. Hàng hết hạn, đang thu hồi hoặc thiếu chữ ký thì không lập phiếu được. Phiếu hết hạn khi hàng đã lấy thì gia hạn cho đúng số đó, hoặc hủy đơn và trả hàng về kệ.</li>
       <li>Tiền đền vượt ngưỡng cần người thứ hai; các phiếu của cùng sự cố được cộng để xét ngưỡng.</li>
       <li>Phiếu đã chốt không sửa. Sai sót phát hiện sau tạo chứng từ điều chỉnh.</li>
     </ul>
@@ -312,7 +339,7 @@
     <table class="table"><thead><tr><th>Phần</th><th>Việc quản lý cần kiểm</th></tr></thead><tbody>
       <tr><td><code>CC-03 / CC-04</code></td><td>Duyệt lệch, chốt phiếu điều chỉnh và mở khóa ô. Kiểm kê sai làm lệch phí kỳ trước thì bảng phí cũ giữ nguyên. Hợp đồng (CT-05) quyết định ghi khoản chênh vào kỳ đang chạy, lập biên bản riêng hay không tính lại.</td></tr>
       <tr><td><code>TR-01</code></td><td>Duyệt lệnh chuyển giữa hai kho trước khi xuất; người tạo không tự duyệt.</td></tr>
-      <tr><td><code>RT-03</code></td><td>Chỉ phần đạt được nhập lại; hàng hết hạn không được bán tiếp. Nếu hợp đồng thu phí nhận trả, duyệt xong ghi RETURN_IN; Tân Hòa mẫu là 30.000 đ/phiếu.</td></tr>
+      <tr><td><code>RT-03</code></td><td>Chỉ phần đạt được nhập lại; hàng hết hạn không được bán tiếp. Phí nhận hàng trả thu lúc nào do hợp đồng ghi: khi nhận, khi phân loại xong hoặc khi nhập lại. Tân Hòa thu 30.000 đ/phiếu lúc phân loại xong (RT-02), nên bước này không thu thêm.</td></tr>
       <tr><td><code>AD-01</code></td><td>Đặt mức chung có ngày hiệu lực; xem hợp đồng nào giữ mức riêng; không tắt module còn việc dở. Mức chung trái luật thì không lưu được.</td></tr>
       <tr><td><code>CT-06</code></td><td>Duyệt văn bản luật Pháp lý nhập. Trước khi duyệt, xem mức nào của kho đổi và hợp đồng nào thành trái luật. Duyệt trễ thì mức mới tính từ ngày duyệt.</td></tr>
       <tr><td><code>RP-01 / RP-02 / RP-03</code></td><td>Đối chiếu cảnh báo cận hạn, tồn hiện tại và độ chính xác kiểm kê với dữ liệu nguồn.</td></tr>
@@ -322,6 +349,7 @@
       <li><b>UAT-QLY-02:</b> duyệt hàng nội bộ và hàng gửi; thử tự duyệt của người đếm; xử lý sai kiểm kê kỳ trước; chốt phiếu điều chỉnh.</li>
       <li><b>UAT-QLY-03:</b> duyệt lệnh chuyển giữa hai kho và nhập lại hàng trả, đặt cài đặt mới, rồi đối chiếu báo cáo.</li>
       <li><b>UAT-QLY-04:</b> mở văn bản luật đang chờ, xem hợp đồng bị ảnh hưởng rồi duyệt; thử Phó duyệt khi Quản lý kho có mặt; thử đặt mức chung thấp hơn luật.</li>
+      <li><b>UAT-QLY-05:</b> duyệt phiếu ngoại lệ cho An Khê xuất 50 can khi còn nợ; thử xuất 51 can và thử dùng phiếu vào hôm sau.</li>
     </ul>
     <div class="note"><b>Dấu hiệu cần dừng và báo lỗi</b>Sai tồn hoặc tiền, mất liên kết chứng từ, người không có quyền vẫn duyệt được, phiếu chốt bị đổi, hoặc chủ hàng thấy dữ liệu của người khác.</div>
     <div class="success"><b>Bằng chứng cần lưu</b>Phiếu điều chỉnh, sổ biến động, dòng phí liên kết, lịch sử duyệt, ảnh cài đặt và báo cáo đối chiếu.</div>
@@ -334,7 +362,7 @@
   <div class="bd">
     <div class="grid2">
       <div class="card"><h3>Thanh Mai · ACCOUNTANT</h3><p>Kế toán kho. Tập hợp phát sinh, lập bảng phí, ghi phản hồi và đối soát với chủ hàng.</p></div>
-      <div class="card"><h3>Anh Thư · CHIEF_ACC</h3><p>Kế toán trưởng. Duyệt bảng phí, duyệt kết quả xử lý tranh chấp và chốt kỳ.</p></div>
+      <div class="card"><h3>Anh Thư · CHIEF_ACC</h3><p>Kế toán trưởng. Duyệt bảng phí, duyệt kết quả xử lý tranh chấp, chốt kỳ và duyệt lượt thứ hai của phiếu xuất hàng khi còn nợ (CT-08).</p></div>
     </div>
     <h2>Luồng tính phí</h2>
     <div class="flow"><span>BI-01 · Theo kỳ</span><i>→</i><span>BI-02 · Phát sinh</span><i>→</i><span>BI-03 · Lập và duyệt</span><i>→</i><span>BI-04 · Đối soát</span><i>→</i><span>BI-05 · Chốt kỳ</span></div>
@@ -391,9 +419,10 @@
     <ul>
       <li><b>CT-01/CT-02:</b> tạo, kích hoạt, theo dõi hết hạn, gia hạn hoặc thanh lý hợp đồng.</li>
       <li><b>CT-03:</b> nhập giá mua cho hàng nội bộ hoặc giá trị khai báo cho hàng gửi; nhập hạn dùng tối thiểu.</li>
-      <li><b>CT-04:</b> nhập phí lưu kho, nhập, xuất và phí riêng; ghi rõ phạm vi nếu có nhiều cách tính. Phí hủy đơn dùng mã <code>ORDER_CANCEL</code>, phí nhận hàng trả dùng <code>RETURN_IN</code>.</li>
-      <li><b>CT-05:</b> đặt chính sách riêng theo module. Mục trống dùng mức chung. Quy tắc cứng không đổi được, mức trái luật không lưu được.</li>
+      <li><b>CT-04:</b> nhập phí lưu kho, nhập, xuất và phí riêng; ghi rõ phạm vi nếu có nhiều cách tính. Phí chưa có sẵn thì ghép từ bốn phần: việc phát sinh, đơn vị đếm, đơn giá và điều kiện.</li>
+      <li><b>CT-05:</b> đặt chính sách riêng, mục trống dùng mức chung. Mức trái luật không lưu được.</li>
       <li><b>CT-06:</b> luật đổi thì nhập giới hạn mới kèm văn bản và ngày hiệu lực, gửi Quản lý kho duyệt. Xem tab hợp đồng trái luật để biết cần làm phụ lục cho ai.</li>
+      <li><b>CT-07:</b> chọn mẫu gần nhất rồi sửa; đặt từng bước là bắt buộc, khi cần hoặc không dùng.</li>
       <li>Phụ lục/thanh lý lùi ngày chỉ được thực hiện khi hợp đồng cho phép và phải có người thứ hai duyệt. Phiếu đã chốt giữ nguyên.</li>
     </ul>
     <h2>Kịch bản UAT trên bản sản phẩm</h2>
@@ -402,8 +431,9 @@
       <tr><td><code>UAT-PL-02</code></td><td>Đặt mức riêng, để trống mục khác và nhập giá trị ngoài khoảng.</td><td>Nguồn giá trị rõ ràng; giá trị sai bị chặn; quy tắc cứng chỉ đọc.</td></tr>
       <tr><td><code>UAT-PL-03</code></td><td>Tạo phụ lục lùi ngày, thử thanh lý với hợp đồng không cho phép.</td><td>Đúng người duyệt; phiếu chốt giữ nguyên; phiếu chưa chốt được đánh dấu duyệt lại.</td></tr>
       <tr><td><code>UAT-PL-04</code></td><td>Nhập văn bản luật mới, gửi duyệt; mở danh sách hợp đồng trái luật và làm phụ lục cho Minh Phát.</td><td>Danh sách nêu đúng hợp đồng và ngày bắt đầu trái; ký phụ lục xong thì hợp đồng ra khỏi danh sách.</td></tr>
+      <tr><td><code>UAT-PL-05</code></td><td>Chọn mẫu cho bản nháp An Khê, bỏ một bước, ghép phụ phí xe đến từ 18 giờ.</td><td>Bước có ổ khóa không bỏ được; xe đến 9 giờ không bị thu phụ phí.</td></tr>
     </tbody></table>
-    <div class="note"><b>Ví dụ có sẵn trong demo</b>Hợp đồng <code>HD-2026-014</code> của Minh Phát kiểm 5% số thùng. Văn bản mẫu <code>VB-2701-01</code> đòi ít nhất 10% từ 01/03/2027. Trước ngày đó kho vẫn kiểm 5%. Từ 01/03 kho kiểm 10%, dù phụ lục chưa ký.</div>
+    <div class="note"><b>Ví dụ có sẵn trong demo</b>Hợp đồng <code>HD-2026-014</code> của Minh Phát kiểm 5% số thùng. Văn bản mẫu <code>VB-2701-01</code> đòi ít nhất 10%, nên từ 01/03/2027 kho kiểm 10% dù phụ lục chưa ký.</div>
     <div class="success"><b>Bằng chứng cần lưu</b>Hợp đồng/phụ lục PDF, ảnh cấu hình, nguồn từng giá trị và lịch sử duyệt.</div>
   </div>
   <footer class="ft"><span>NexoraWMS · Hướng dẫn sử dụng demo</span><span class="no"></span></footer>
@@ -478,6 +508,7 @@
       <tr><td>Lệnh chuyển giữa hai kho</td><td><code>TR-2701-03</code></td><td>Duyệt trước khi xuất từ HCM1 sang HN1.</td></tr>
       <tr><td>Phiếu hàng trả</td><td><code>RT-2701-01</code></td><td>Phân loại tại khu cách ly trước khi nhập lại.</td></tr>
       <tr><td>Văn bản luật mẫu</td><td><code>VB-2701-01</code></td><td>Mức pháp luật ở CT-06 làm hợp đồng <code>HD-2026-014</code> thành trái luật từ 01/03/2027.</td></tr>
+      <tr><td>Phiếu ngoại lệ</td><td><code>EX-2701-01</code></td><td>Cho An Khê xuất nhiều nhất 50 can trong ngày 12/01 dù còn nợ 2.500.000 đ.</td></tr>
     </tbody></table>
     <div class="note"><b>Cách chọn tình huống</b>Mỗi bộ phận nên có một luồng bình thường và ít nhất một tình huống bị chặn. Không chỉ xem màn hình đẹp; cần thử sai dữ liệu, thiếu bằng chứng, sai quyền và gửi lại thao tác.</div>
     <h2>Trước khi bắt đầu</h2>

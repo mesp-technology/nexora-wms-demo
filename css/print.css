@@ -9,6 +9,7 @@ html{background:#fff}body.print{display:block;background:#fff;font-size:12.5px;l
 .print h2{font-size:18px;margin:0 0 10px}.print h3{font-size:14.5px}.print a{color:inherit;text-decoration:none}
 .print .cap,.print .cols4 p,.print .flow p,.print .flow span,.print .sts li,.print .errs{font-size:12px}.print .cols4{margin-bottom:20px}
 .print .mock{font-size:15px;box-shadow:0 0 0 1px var(--nx-line)}.print .mock table{font-size:15px}.print .mock td,.print .mock th{padding:10px 12px 10px 0}.print .mock th{font-size:14px}.print .mock .chip{font-size:13px;padding:2px 9px}
+.print .mock .mods{grid-template-columns:repeat(6,1fr)!important}.print .mock .mods+.set td{padding:6px 12px 6px 0}
 .print .mk{overflow:visible}.print .phones{flex-wrap:nowrap}
 .print .rules{grid-template-columns:1fr;gap:9px}.print .rules p{margin:1px 0}.print .rules .pin{width:19px;height:19px;font-size:11.5px}.print .duo{display:grid;grid-template-columns:1fr 1fr;gap:34px}
 .print .story{padding:10px 0}.print .story>p{font-size:12.5px;margin:3px 0 6px}.print .story li{padding:3px 0 3px 10px}.print .tc{min-height:0;font-size:11px;padding:0 6px;border-color:var(--nx-line)}

@@ -4,13 +4,17 @@ const RULES = (() => {
   const item = sku => SEED.items.find(i => i.sku === sku);
   const day = s => Date.UTC(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
   const daysLeft = (exp, on) => day(exp) - day(on);
-  // Đếm số ngày làm việc (bỏ Thứ Bảy, Chủ Nhật) giữa hai ngày ISO YYYY-MM-DD
-  function workDays(from, to) {
+  // Ngày làm việc: bỏ Chủ Nhật và ngày lễ; Thứ Bảy có tính hay không do mục workWeek trong hợp đồng quyết định
+  const isWorkDay = (d, week = 'MON_FRI') => { const wd = new Date(day(d) * 864e5).getUTCDay(); return wd !== 0 && !(wd === 6 && week !== 'MON_SAT') && !SEED.holidays.some(h => h.from <= d && d <= h.to); };
+  const isoDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  // Đếm số ngày làm việc giữa hai ngày ISO YYYY-MM-DD, không tính ngày bắt đầu
+  function workDays(from, to, week) {
     if (!from || !to || to <= from) return 0;
     let cnt = 0;
-    for (let t = day(from) + 1; t <= day(to); t++) { const wd = new Date(t * 864e5).getUTCDay(); if (wd !== 0 && wd !== 6) cnt++; }
+    for (let t = day(from) + 1; t <= day(to); t++) if (isWorkDay(isoDay(t), week)) cnt++;
     return cnt;
   }
+  function addWorkDays(from, days, week) { let d = from; for (let left = days; left > 0;) { d = isoDay(day(d) + 1); if (isWorkDay(d, week)) left--; } return d; }
   const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const stamp = t => /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(t || '') ? day(t.slice(0, 10)) * 1440 + mins(t.slice(11, 16)) : mins(t);
   const no = (code, more) => ({ ok: false, code, ...more });
@@ -50,6 +54,7 @@ const RULES = (() => {
       otherFees: (c.otherFees || []).map(f => ({ ...f })),
       fixed: { ...(c.fixed || {}) },
       policy: { ...(c.policy || {}) },
+      steps: { ...(c.steps || {}) },
       to: activeEnd(c, on)
     };
     const applied = (c.annexes || []).filter(a => a.from <= on).sort((a, b) => a.from < b.from ? -1 : 1);
@@ -65,6 +70,7 @@ const RULES = (() => {
       if (a.tiers) Object.assign(out, { tiers: a.tiers, customName: a.customName ?? out.customName });
       if (a.freePercent !== undefined) out.freePercent = a.freePercent;
       if ('cap' in a) out.cap = a.cap;
+      if (a.steps) Object.assign(out.steps, a.steps);
       if (a.policy) Object.entries(a.policy).forEach(([k, v]) => { if (v === null) delete out.policy[k]; else out.policy[k] = v; });
     }
     return out;
@@ -123,6 +129,10 @@ const RULES = (() => {
     }
     return { stop: null, notice: later ? { legalNotice: later } : {} };
   }
+  // Mức làm của một bước với một hợp đồng: REQUIRED bắt buộc, ON_DEMAND khi cần, OFF không dùng. Bước khóa luôn bắt buộc.
+  const stepDef = key => SEED.flowSteps.find(s => s.key === key);
+  const stepOf = (c, key, on = SEED.today) => { const s = stepDef(key); return s.locked ? 'REQUIRED' : (c && termsOn(c, on).steps[key]) || s.def; };
+  const stepFor = (supplier, kind, key, on = SEED.today) => stepOf(termOn(supplier, on, kind) || (kind === 'STORE' ? latestContract(supplier, on) : null), key, on);
   const policyValue = (supplier, kind, key, on = SEED.today) => policyOf(termOn(supplier, on, kind), key, on).value;
   function validPolicyValue(def, value) {
     if (value == null) return true;
@@ -224,7 +234,7 @@ const RULES = (() => {
     if (hit) return no('DOCK_SLOT_TAKEN', { by: hit.code });
     return covered(start, end, duty) ? yes('OK') : no('NO_AUTHORITY_ON_DUTY');
   }
-  function checkIn({ slotStart, arrivedAt, slotDate, supplier, kind = 'BUY', on, asn }) {
+  function checkIn({ slotStart, arrivedAt, slotDate, supplier, kind = 'BUY', on, asn, exception }) {
     // Xét lại hợp đồng vào ngày xe đến, vì hợp đồng có thể hết hạn hoặc bỏ mã hàng sau khi tạo phiếu
     const arrOn = on || (/^\d{4}-\d\d-\d\d/.test(arrivedAt || '') ? arrivedAt.slice(0, 10) : SEED.today);
     if (supplier) {
@@ -236,6 +246,8 @@ const RULES = (() => {
         if (bad) return no('ITEM_NOT_IN_CONTRACT', { sku: bad.sku, contract: c.contract, status: 'REJECTED' });
       }
     }
+    // Hợp đồng không dùng bước hẹn giờ thì xe đến lúc nào nhận lúc đó
+    if (supplier && stepFor(supplier, kind, 'BOOK', arrOn) === 'OFF') return yes('ON_TIME', { late: 0, noSlot: true });
     const maxLate = supplier ? policyValue(supplier, kind, 'lateMinutes', arrOn) : settingOn('lateMinutes', arrOn);
     const bothFull = /^\d{4}-/.test(slotStart || '') && /^\d{4}-/.test(arrivedAt || '');
     const sDate = slotDate || (bothFull ? null : on || arrOn);
@@ -243,6 +255,10 @@ const RULES = (() => {
     const sAt = sDate && !/^\d{4}-/.test(slotStart || '') ? `${sDate}T${slotStart}` : slotStart;
     const aAt = aDate && !/^\d{4}-/.test(arrivedAt || '') ? `${aDate}T${arrivedAt}` : arrivedAt;
     const late = Math.max(0, stamp(aAt) - stamp(sAt));
+    if (late > maxLate && exception) {
+      const ok = RULES.exceptionCheck({ code: exception, kind: 'LATE', doc: asn, qty: late, on: arrOn });
+      return ok.ok ? yes('LATE_ACCEPTED', { late, limit: maxLate, allowed: ok.max, exception }) : ok;
+    }
     return late > maxLate ? yes('LATE', { late, limit: maxLate }) : yes('ON_TIME', { late, limit: maxLate });
   }
   // IN-11: đồng kiểm tại cửa giữa nhân viên nhận hàng và người giao (hỗ trợ lô/hạn dùng, nhiệt độ hàng mát và hàng ngoài phiếu)
@@ -337,7 +353,10 @@ const RULES = (() => {
       // Hợp đồng trọn gói: phí nhập, xuất đã gồm trong tiền tháng, trừ khi hợp đồng ghi thu riêng
       const at = useReceipt ? receivedOn : on, flat = t.fees.MONTH_FLAT && ['PALLET_IN', 'PALLET_OUT'].includes(feeType);
       if (flat && policyOf(baseC, 'flatFeeCovers', at).value === 'INCLUDED') return yes('FEE_INCLUDED', { contract: baseC.contract, rate: 0 });
-      return no('FEE_RATE_MISSING', { contract: baseC.contract, mode: policyOf(baseC, 'missingFeeMode', at).value });
+      const mode = policyOf(baseC, 'missingFeeMode', at).value;
+      // Hợp đồng ghi rõ không thu những việc không có đơn giá, ví dụ thuê diện tích không thu phí nhập, xuất
+      if (mode === 'NO_CHARGE') return yes('FEE_INCLUDED', { contract: baseC.contract, rate: 0, notCharged: true });
+      return no('FEE_RATE_MISSING', { contract: baseC.contract, mode });
     }
     const expired = !actC && STORAGE_FEES.includes(feeType);
     const pct = expired ? policyOf(baseC, 'postExpiryFeePct', activeEnd(baseC, on)).value : 100;
@@ -356,7 +375,7 @@ const RULES = (() => {
     return sameBody ? yes('REPLAYED') : no('SCAN_CONFLICT');
   }
   // IN-04, IN-05: một lần xác nhận nhận hàng
-  function receive({ asn = 'ASN-270112-001', sku, uom, qty, lot, expiry, damaged, photos = 0, serials, receivedBase = 0, intoLpn, scanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, jointSigned = true, on }) {
+  function receive({ asn = 'ASN-270112-001', sku, uom, qty, lot, expiry, damaged, photos = 0, serials, receivedBase = 0, intoLpn, scanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, jointSigned = true, exception, on }) {
     if (!jointSigned) return no('JOINT_CHECK_REQUIRED');
     const again = replay({ scanId, seenScanIds, sameBody, scanAgeHours, on });
     if (again) return again.ok ? { ...again, lpns: [] } : again;
@@ -398,20 +417,27 @@ const RULES = (() => {
     }
     if (damaged) return photos < 1 ? no('PHOTO_REQUIRED', { base }) : yes('DAMAGED', { base, left, lpns: [{ status: 'DAMAGED', base }] });
     const tolPct = policyValue(doc.supplier, doc.kind, 'overTolerancePct', recOn);
-    const maxAllowed = Math.floor(line.expectedBase * (1 + tolPct / 100));
+    let maxAllowed = Math.floor(line.expectedBase * (1 + tolPct / 100)), used = {};
+    // Phiếu ngoại lệ cho nhận thêm đúng số ghi trên phiếu, phần vượt nữa vẫn tạm giữ
+    if (exception && receivedBase + base > maxAllowed) {
+      const ok = RULES.exceptionCheck({ code: exception, kind: 'OVER', doc: asn, sku, qty: 0, on: recOn });
+      if (!ok.ok) return ok;
+      maxAllowed += ok.left; used = { exception };
+    }
     const fit = Math.max(0, Math.min(base, maxAllowed - receivedBase)), over = base - fit;
     // Tách phần vượt trước rồi mới xét hạn dùng, để hàng vừa cận hạn vừa vượt không lọt qua bước duyệt vượt
     if (left !== null && left < minDays) {
       const lpns = [...(fit ? [{ status: 'HOLD', base: fit }] : []), ...(over ? [{ status: 'HOLD', base: over }] : [])];
       return yes('SHORT_SHELF_LIFE', { base, left, ...min, ...(over ? { overBase: over } : {}), lpns });
     }
-    const good = it.qc ? 'PENDING_QC' : 'RECEIVED';
+    // Bước kiểm chất lượng theo hợp đồng: bắt buộc thì mọi mã đều kiểm, không dùng thì bỏ qua; hàng mát luôn theo danh mục SKU
+    const qcLevel = stepFor(doc.supplier, doc.kind, 'QC', recOn), good = qcLevel === 'REQUIRED' || (it.qc && (qcLevel !== 'OFF' || it.temp === 'COOL')) ? 'PENDING_QC' : 'RECEIVED';
     // Chỉ hàng tốt cùng trạng thái mới xếp chung; hàng tạm giữ và hàng hỏng luôn sang LPN riêng
     const join = open && open.status === good && fit > 0, full = join ? Math.round(fill([...open.items, { sku, base: fit }]) * 10) / 10 : null;
     if (join && full > 100) return no('LPN_OVER_CAPACITY', { base, fill: full });
     const put = b => ({ status: good, base: b, ...(join ? { add: true } : {}) }), fillObj = join ? { fill: full } : {};
     if (over > 0) return yes('OVER_RECEIPT', { base, left, ...min, ...fillObj, tolerance: tolPct, lpns: [...(fit ? [put(fit)] : []), { status: 'HOLD', base: over }] });
-    return yes('OK', { base, left, ...min, ...fillObj, lpns: [put(base)] });
+    return yes('OK', { base, left, ...min, ...fillObj, ...used, lpns: [put(base)] });
   }
   // signed: số đạt trong biên bản (không gồm hàng trả theo xe); scanned: số đã quét. Cùng một mã hàng, theo đơn vị gốc
   const finish = ({ openLpns, signed = 0, scanned = 0, diffRecorded, lines }) => {
@@ -633,12 +659,12 @@ const RULES = (() => {
     if (decision === 'RECHECK') return yes('OK', { status: 'PENDING_QC' });
     return yes('OK', decision === 'ACCEPT' ? { status: item(sku).qc ? 'PENDING_QC' : 'RECEIVED' } : {});
   }
-  // Theo dõi quyền phản đối của chủ hàng với kết luận lỗi của kho (mặc định 3 ngày làm việc, bỏ T7/CN)
+  // Theo dõi quyền phản đối của chủ hàng với kết luận lỗi của kho (mặc định 3 ngày làm việc)
   function disputeState({ supplier, concludedOn, on = SEED.today, disputed }) {
     if (disputed) return yes('DISPUTE_OPEN');
     const c = termOn(supplier, concludedOn, 'STORE') || latestContract(supplier, concludedOn, 'STORE');
     const limit = policyOf(c, 'disputeDays', concludedOn, on).value;
-    const passed = workDays(concludedOn, on);
+    const passed = workDays(concludedOn, on, policyOf(c, 'workWeek', concludedOn).value);
     return passed > limit ? yes('DISPUTE_CLOSED', { passed, limit }) : yes('DISPUTE_WINDOW_OPEN', { passed, limit });
   }
   // IN-12: hàng còn hạn ngắn hơn mức trong hợp đồng. extend = đổi ngày xuất chót cho hàng đã nhận.
@@ -676,12 +702,12 @@ const RULES = (() => {
     const more = { passed, limit, ...(legal ? { legal } : {}) };
     return passed <= limit || agreed ? yes('OK', more) : no('CLAIM_WINDOW_EXPIRED', more);
   }
-  // Theo dõi thời hạn chờ chủ hàng đồng ý theo chính sách ownerConsentDays (ngày làm việc, bỏ T7/CN)
+  // Theo dõi thời hạn chờ chủ hàng đồng ý theo chính sách ownerConsentDays (ngày làm việc)
   function consentState({ supplier, askedOn, on = SEED.today, responded }) {
     if (responded) return yes('OK');
     const c = termOn(supplier, askedOn, 'STORE') || latestContract(supplier, askedOn, 'STORE');
     const limit = policyOf(c, 'ownerConsentDays', askedOn, on).value;
-    const waited = workDays(askedOn, on);
+    const waited = workDays(askedOn, on, policyOf(c, 'workWeek', askedOn).value);
     return waited > limit ? yes('CONSENT_TIMED_OUT', { waited, limit, action: policyOf(c, 'consentTimeoutAction', askedOn, on).value }) : yes('CONSENT_WAITING', { waited, limit });
   }
   // Chạy mỗi ngày: quá ngày xuất chót mà còn hàng thì tạm giữ lại
@@ -732,33 +758,36 @@ const RULES = (() => {
     if (kg > l.maxKg) return no('LOCATION_OVER_WEIGHT', { kg });
     return yes('OK', { kg, status: status === 'RECEIVED' ? 'AVAILABLE' : status });
   }
+  // Đối tác có khu riêng thì xếp vào khu riêng trước. Hợp đồng cho phép thì phần dư ra kệ chung.
   function suggest(lpn) {
     // Khi kiểm lại một LPN đã nằm trên kệ, giữ đúng ô hiện tại nếu ô đó vẫn hợp lệ.
     const current = SEED.inventory.find(r => r.lpn === lpn.currentLpn)?.location || SEED.locations.find(l => l.lpn === lpn.currentLpn)?.code;
     if (current && putaway({ ...lpn, location: current }).ok) return yes('OK', { location: current });
-    const c = SEED.locations.filter(l => !l.pickFace && putaway({ ...lpn, location: l.code }).ok).sort((a, b) => a.code[5] - b.code[5] || a.code.localeCompare(b.code));
+    const c = SEED.locations.filter(l => !l.pickFace && putaway({ ...lpn, location: l.code }).ok).sort((a, b) => (b.dedicatedTo ? 1 : 0) - (a.dedicatedTo ? 1 : 0) || a.code[5] - b.code[5] || a.code.localeCompare(b.code));
     return c.length ? yes('OK', { location: c[0].code }) : no('NO_LOCATION');
   }
   // IN-09: chặn cả LPN còn Chờ cất (RECEIVED) sau khi duyệt tạm giữ mà chưa cất lại về ô lưu trữ
-  function close({ status, lpns, openDiscrepancies }) {
-    const b = [];
+  // Hợp đồng cho chuyển thẳng (bước cất kệ là khi cần hoặc không dùng) thì pallet nằm ở khu chờ xuất (staged) cũng được chốt
+  function close({ status, lpns, openDiscrepancies, supplier, kind = 'STORE', on }) {
+    const b = [], direct = supplier && stepFor(supplier, kind, 'PUTAWAY', on) !== 'REQUIRED';
     if (status !== 'RECEIVED') b.push('ASN_NOT_RECEIVED');
     if (lpns.some(l => l.status === 'PENDING_QC')) b.push('QC_PENDING');
     if (openDiscrepancies > 0) b.push('DISCREPANCY_OPEN');
-    if (lpns.some(l => !l.stored || l.status === 'RECEIVED')) b.push('PUTAWAY_PENDING');
+    if (lpns.some(l => !(direct && l.staged) && (!l.stored || l.status === 'RECEIVED'))) b.push('PUTAWAY_PENDING');
     return b.length ? no('CLOSE_BLOCKED', { blockers: b }) : yes('OK');
   }
   // Hàng nội bộ: số tiền phải trả nhà cung cấp. Hàng kho làm hỏng sau khi ký nhận vẫn phải trả đủ tiền.
   const payable = ({ po, sku, accepted, warehouseDamaged = 0 }) => yes('OK', { pay: (accepted + warehouseDamaged) * price(po, sku) });
   // Cột của file Excel nhập kho theo cài đặt của kho; các cột cần để trả tiền luôn có
   const excelColumns = ({ on } = {}) => yes('OK', { columns: settingOn('excelColumns', on) });
+  // direct: số pallet chuyển thẳng, tính phí chuyển thẳng thay cho phí nhập.
   // Chốt phiếu hàng nội bộ ra file trả tiền; hàng gửi ra biên nhận và khối lượng tính phí, không phát sinh tiền hàng
-  const closeOutput = ({ asn, pallets }) => isStore(asn) ? yes('OK', { output: 'STORAGE_RECEIPT', billable: { PALLET_IN: pallets } }) : yes('OK', { output: 'PAYMENT_FILE' });
+  const closeOutput = ({ asn, pallets, direct = 0 }) => isStore(asn) ? yes('OK', { output: 'STORAGE_RECEIPT', billable: { PALLET_IN: pallets - direct, ...(direct ? { CROSS_DOCK: direct } : {}) } }) : yes('OK', { output: 'PAYMENT_FILE' });
   // Hợp đồng gửi kho hết hạn hoặc chấm dứt sớm mà còn hàng: không nhận thêm, hàng cũ để lại và xuất bình thường tới khi hết
   const leftover = ({ contract, on = SEED.today, palletsLeft }) => ['CONTRACT_EXPIRED', 'CONTRACT_TERMINATED'].includes(contractState({ contract, on }).code) ? (palletsLeft > 0 ? yes('NO_NEW_INBOUND', { palletsLeft }) : yes('STORAGE_ENDED')) : yes('OK');
   // Hai hàm kiểm phụ cho test gộp phụ lục (không làm đổi dữ liệu SEED)
   const termsOnCheck = ({ contract, annex, on, sku }) => { const c = SEED.contracts.find(x => x.contract === contract), t = termsOn({ ...c, annexes: [...(c.annexes || []), annex] }, on); return yes('OK', t.items[sku]); };
   const compWithAnnex = ({ contract, annex, on, sku, base, docBase }) => { const raw = SEED.contracts.find(x => x.contract === contract); return compAmount({ term: termsOn({ ...raw, annexes: [...(raw.annexes || []), annex] }, on), sku, base, docBase }); };
   const contractEndCheck = ({ contract, annex, on }) => { const raw = SEED.contracts.find(x => x.contract === contract); return yes('OK', { end: activeEnd({ ...raw, annexes: [...(raw.annexes || []), annex] }, on) }); };
-  return { termOn, latestContract, termsOn, termsOnCheck, compWithAnnex, contractEndCheck, activeEnd, validSecondApprover, policyOf, policyValue, setPolicy, asnOf, storeLine, setFee, feePreview, feeRateTerm, STORAGE_FEES, closeOutput, leftover, contractItem, decideShortDated, shortDatedState, hiddenDefectCheck, consentState, disputeState, setContractItem, compensation, contractState, terminateContract, supplierContract, activateContract, addAnnex, covered, setDuty, importPo, jointLine, jointCheck, needCause, options, price, payable, item, daysLeft, workDays, fill, weight, rows, finish, asnLine, dock, checkIn, receive, sampleSize, qc, decide, DECISIONS, putaway, suggest, close, groupConflict, itemConflict, adjacentLocations, locationGroupConflicts, deny, permOf, delegated, policyDef, policyFits, validPolicyValue, settingOn, settingRaw, settingRow, legalOn, legalStart, approvedLimits, legalCode, hasLimit, strictest, withinLegal, legalCheck, showExpected, replay, compAmount, compPreview, needSecond, ownerConsent, excelColumns, activeContracts, day, rolesOf };
+  return { termOn, latestContract, termsOn, termsOnCheck, compWithAnnex, contractEndCheck, activeEnd, validSecondApprover, policyOf, policyValue, stepDef, stepOf, stepFor, setPolicy, asnOf, storeLine, setFee, feePreview, feeRateTerm, STORAGE_FEES, closeOutput, leftover, contractItem, decideShortDated, shortDatedState, hiddenDefectCheck, consentState, disputeState, setContractItem, compensation, contractState, terminateContract, supplierContract, activateContract, addAnnex, covered, setDuty, importPo, jointLine, jointCheck, needCause, options, price, payable, item, daysLeft, isWorkDay, workDays, addWorkDays, fill, weight, rows, finish, asnLine, dock, checkIn, receive, sampleSize, qc, decide, DECISIONS, putaway, suggest, close, groupConflict, itemConflict, adjacentLocations, locationGroupConflicts, deny, permOf, delegated, policyDef, policyFits, validPolicyValue, settingOn, settingRaw, settingRow, legalOn, legalStart, approvedLimits, legalCode, hasLimit, strictest, withinLegal, legalCheck, showExpected, replay, compAmount, compPreview, needSecond, ownerConsent, validateFeeRules, validateItems, badPolicy, excelColumns, activeContracts, day, rolesOf };
 })();

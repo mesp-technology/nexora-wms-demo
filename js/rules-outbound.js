@@ -4,22 +4,29 @@ Object.assign(RULES, (() => {
   const yes = (code, more) => ({ ok: true, code, ...more });
 
   // Nợ quá hạn lấy từ bản đồng bộ kế toán. Chỉ hợp đồng chọn HOLD mới chặn; đã trả đủ thì không chặn.
-  function debtHold({ owner, on = SEED.today, debts = SEED.receivables }) {
+  // exception: mã phiếu ngoại lệ đã duyệt, chỉ mở đúng mã hàng và số lượng ghi trên phiếu. lines: hàng của lần xuất này.
+  function debtHold({ owner, on = SEED.today, debts = SEED.receivables, exception, lines = [], doc, order }) {
     if (owner === 'OWN') return null;
     const c = RULES.termOn(owner, on, 'STORE') || RULES.latestContract(owner, on);
     if (!c || RULES.policyOf(c, 'overdueDebtMode', on).value !== 'HOLD') return null;
     const due = (debts || []).filter(d => d.owner === owner && d.dueOn < on && d.amount - (d.paidAmount || 0) > 0);
     const amount = due.reduce((a, d) => a + d.amount - (d.paidAmount || 0), 0);
-    return amount > 0 ? no('OUTBOUND_DEBT_HOLD', { owner, amount, bills: due.map(d => d.bill), source: 'ACCOUNTING_SYNC' }) : null;
+    if (!(amount > 0)) return null;
+    const pass = exception || SEED.outboundOrders.find(o => o.order === order)?.exception;
+    if (pass) {
+      const other = lines.find(l => l.sku !== lines[0].sku), r = other ? no('EXCEPTION_WRONG_DOC', { sku: other.sku }) : RULES.exceptionCheck({ code: pass, kind: 'DEBT', owner, doc, sku: lines[0]?.sku, qty: lines.reduce((a, l) => a + (l.qty || 0), 0), order, on });
+      return r.ok ? null : r;
+    }
+    return no('OUTBOUND_DEBT_HOLD', { owner, amount, bills: due.map(d => d.bill), source: 'ACCOUNTING_SYNC' });
   }
 
   // OU-01: tạo đơn xuất nội bộ (OWN) hoặc lệnh xuất hàng gửi (STORE, cho phép cả khi hợp đồng đã hết hạn)
-  function createOutbound({ owner, lines, role, managerPresent = false, on = SEED.today, debts = SEED.receivables }) {
+  function createOutbound({ owner, lines, role, managerPresent = false, on = SEED.today, debts = SEED.receivables, exception, requestDoc }) {
     const stop = RULES.deny('order.create', { role, managerPresent });
     if (stop) return no(stop);
     if (!owner || (owner !== 'OWN' && !SEED.suppliers.some(s => s.code === owner))) return no('OWNER_UNKNOWN');
     if (owner !== 'OWN' && !RULES.latestContract(owner, on, 'STORE')) return no('CONTRACT_MISSING');
-    const held = debtHold({ owner, on, debts });
+    const held = debtHold({ owner, on, debts, exception, doc: requestDoc, lines: (lines || []).map(l => ({ sku: l.sku, qty: (RULES.item(l.sku)?.uoms[l.uom] || 0) * l.qty })) });
     if (held) return held;
     if (!lines || !lines.length) return no('ORDER_NO_LINES');
     const out = [];
@@ -33,7 +40,7 @@ Object.assign(RULES, (() => {
       out.push({ sku: l.sku, base: l.qty * f });
     }
     const contractExpired = owner !== 'OWN' && !RULES.termOn(owner, on, 'STORE');
-    return yes('OK', { kind: owner === 'OWN' ? 'BUY' : 'STORE', owner, lines: out, ...(contractExpired ? { contractExpired: true } : {}) });
+    return yes('OK', { kind: owner === 'OWN' ? 'BUY' : 'STORE', owner, lines: out, ...(exception ? { exception } : {}), ...(contractExpired ? { contractExpired: true } : {}) });
   }
 
   // OU-01: nạp đơn xuất từ Excel. Một dòng sai thì chưa ghi đơn nào, giống nạp PO
@@ -65,11 +72,11 @@ Object.assign(RULES, (() => {
     FEFO: by(expiryOf), FIFO: by(r => r.receivedOn, expiryOf), OWNER_LOT: by(expiryOf)
   };
   // OU-02: phân bổ tách theo chủ hàng. Thứ tự lấy và hạn dùng còn lại vào ngày giao theo hợp đồng của chủ hàng; hàng nội bộ theo mức chung của kho.
-  function allocateOrder({ owner, sku, qty, minOutDays = 0, lots, recalledLots = [], recalls = SEED.recalls, on = SEED.today, shipBy = on, fullLpnCode, role = 'PLANNER', managerPresent = false, debts = SEED.receivables }) {
+  function allocateOrder({ owner, sku, qty, minOutDays = 0, lots, recalledLots = [], recalls = SEED.recalls, on = SEED.today, shipBy = on, fullLpnCode, role = 'PLANNER', managerPresent = false, debts = SEED.receivables, exception, orderNo }) {
     const stop = RULES.deny('order.allocate', { role, managerPresent, on });
     if (stop) return no(stop);
     if (owner !== 'OWN' && !RULES.latestContract(owner, on, 'STORE')) return no('CONTRACT_MISSING');
-    const held = debtHold({ owner, on, debts });
+    const held = debtHold({ owner, on, debts, exception, order: orderNo, lines: [{ sku, qty }] });
     if (held) return held;
     // Đối tác đã hết hợp đồng vẫn xuất hàng theo điều khoản của hợp đồng cuối
     const c = owner === 'OWN' ? null : RULES.termOn(owner, on, 'STORE') || RULES.latestContract(owner, on), order = RULES.policyOf(c, 'pickOrder', on), days = Math.max(minOutDays, RULES.policyOf(c, 'minOutDays', on).value);
@@ -105,15 +112,17 @@ Object.assign(RULES, (() => {
       need -= take;
     }
     if (!picks.length) return no('NO_AVAILABLE_STOCK', { owner, sku, short: qty });
+    const broken = c && RULES.stepOf(c, 'PICK', on) === 'OFF' && picks.find(p => p.pickMode !== 'FULL_LPN');
+    if (broken) return no('STEP_WHOLE_PALLET_ONLY', { contract: c.contract, lpn: broken.lpn });
     if (need > 0) return yes('PARTIAL_ALLOCATION', { allocated: qty - need, short: need, picks, order: order.value, source: order.source });
     return yes('OK', { allocated: qty, short: 0, picks, order: order.value, source: order.source });
   }
 
   // OU-03: quét lấy hàng tại kệ (kiểm đúng chủ, LPN, lô, trạng thái Khả dụng, hạn dùng, thu hồi và serial)
-  function pickScan({ owner, expectedLpn, scannedLpn, sku, lot, allocatedQty, qty, serials, shortReason, scanId, seenScanIds = [], sameBody, scanAgeHours, recalledLots = [], recalls = SEED.recalls, on = SEED.today, role = 'PICKER', user, managerPresent = false, debts = SEED.receivables }) {
+  function pickScan({ owner, expectedLpn, scannedLpn, sku, lot, allocatedQty, qty, serials, shortReason, scanId, seenScanIds = [], sameBody, scanAgeHours, recalledLots = [], recalls = SEED.recalls, on = SEED.today, role = 'PICKER', user, managerPresent = false, debts = SEED.receivables, exception, orderNo }) {
     const stop = RULES.deny('pick', { role, user, managerPresent, on });
     if (stop) return no(stop);
-    const held = debtHold({ owner, on, debts });
+    const held = debtHold({ owner, on, debts, exception, order: orderNo, lines: [{ sku, qty }] });
     if (held) return held;
     const again = RULES.replay({ scanId, seenScanIds, sameBody, scanAgeHours, on });
     if (again) return again.ok ? { ...again, picked: 0 } : again;
@@ -142,10 +151,10 @@ Object.assign(RULES, (() => {
   }
 
   // OU-04: đóng gói & kiểm đếm cuối trước khi bàn giao xe
-  function packOrder({ owner, sku, allocatedQty, pickedQty, shortClosed = false, tempC, palletsOut = 1, role = 'PICKER', managerPresent = false, on = SEED.today, debts = SEED.receivables }) {
+  function packOrder({ owner, sku, allocatedQty, pickedQty, shortClosed = false, tempC, palletsOut = 1, role = 'PICKER', managerPresent = false, on = SEED.today, debts = SEED.receivables, exception, orderNo }) {
     const stop = RULES.deny('pack', { role, managerPresent, on });
     if (stop) return no(stop);
-    const held = owner ? debtHold({ owner, on, debts }) : null;
+    const held = owner ? debtHold({ owner, on, debts, exception, order: orderNo, lines: [{ sku, qty: pickedQty }] }) : null;
     if (held) return held;
     const it = RULES.item(sku);
     if (!it) return no('ITEM_UNKNOWN');
@@ -200,17 +209,19 @@ Object.assign(RULES, (() => {
           return no(wrongSerial ? 'RESTOCK_SERIAL_MISMATCH' : 'RESTOCK_SCAN_REQUIRED', { lpn: a.lpn, qty: a.picked, ...(wrongSerial ? { expected: expectedSerials } : {}) });
         }
         const scan = remainingScans.splice(scanIndex, 1)[0];
-        if (scan.location !== row.location) return no('RESTOCK_LOCATION_MISMATCH', { lpn: a.lpn, expected: row.location, scanned: scan.location || null });
+        // Hàng chuyển thẳng chưa có ô kệ: hủy đơn thì đưa lại khu chờ, số giờ chờ tính tiếp từ lúc nhận
+        const back = row.staged ? 'STAGING' : row.location;
+        if (scan.location !== back) return no('RESTOCK_LOCATION_MISMATCH', { lpn: a.lpn, expected: back, scanned: scan.location || null });
         if (!scan.by || !scan.at) return no('RESTOCK_EVIDENCE_REQUIRED', { lpn: a.lpn });
-        const counting = RULES.countingAt(row.location);
+        const counting = !row.staged && RULES.countingAt(row.location);
         if (counting) return no('LOCATION_COUNTING', { by: counting });
         if (RULES.item(a.sku).serial) {
           const expected = a.serials || [], got = scan.serials || [];
           if (expected.length !== a.picked || got.length !== expected.length || new Set(got).size !== got.length || expected.some(sn => !got.includes(sn) || !(row.serials || []).includes(sn))) return no('RESTOCK_SERIAL_MISMATCH', { lpn: a.lpn, expected });
         }
-        const put = RULES.putaway({ status: 'RECEIVED', location: row.location, currentLpn: a.lpn, owner: order.owner, items: [{ sku: a.sku, base: a.picked }], on });
+        const put = row.staged ? yes('OK') : RULES.putaway({ status: 'RECEIVED', location: row.location, currentLpn: a.lpn, owner: order.owner, items: [{ sku: a.sku, base: a.picked }], on });
         if (!put.ok) return put;
-        movements.push({ type: 'MOVE', lpn: a.lpn, sku: a.sku, lot: a.lot, qty: a.picked, from: 'PICKING_AREA', to: row.location, reason: 'ORDER_CANCELLED', scannedBy: scan.by, scannedAt: scan.at });
+        movements.push({ type: 'MOVE', lpn: a.lpn, sku: a.sku, lot: a.lot, qty: a.picked, from: 'PICKING_AREA', to: back, reason: 'ORDER_CANCELLED', scannedBy: scan.by, scannedAt: scan.at });
       }
     }
     let billable = null;
@@ -226,7 +237,7 @@ Object.assign(RULES, (() => {
 
   // OU-05: bàn giao vận chuyển & chốt xuất — đủ hai chữ ký mới được trừ tồn và xuất biên bản/tính phí xuất
   // Đơn lấy từ nhiều ngày nhập khác nhau -> tính PALLET_OUT theo từng pallet/ngày nhập rồi cộng lại
-  function handoverOutbound({ owner, pickerSigned, driverSigned, driverName, vehiclePlate, palletsOut, receivedOn, palletDates, orderNo, on = SEED.today, locked = false, role = 'PICKER', managerPresent = false, debts = SEED.receivables } = {}) {
+  function handoverOutbound({ owner, pickerSigned, driverSigned, driverName, vehiclePlate, palletsOut, receivedOn, palletDates, orderNo, on = SEED.today, locked = false, role = 'PICKER', managerPresent = false, debts = SEED.receivables, exception, shipped, work, direct = false } = {}) {
     const stop = RULES.deny('handover', { role, managerPresent, on });
     if (stop) return no(stop);
     if (locked) return no('RECORD_LOCKED');
@@ -242,26 +253,34 @@ Object.assign(RULES, (() => {
     if (!pickerSigned || !driverSigned) return no('SIGNATURE_MISSING');
     if (owner !== 'OWN' && !SEED.suppliers.some(s => s.code === owner)) return no('OWNER_UNKNOWN');
     if (owner !== 'OWN' && !RULES.latestContract(owner, on, 'STORE')) return no('CONTRACT_MISSING');
-    const debt = debtHold({ owner, on, debts });
+    const orderRow = orderNo && SEED.outboundOrders.find(x => x.order === orderNo), picked = orderRow ? (orderRow.allocations || []).map(a => ({ sku: a.sku, qty: a.picked || 0 })) : [];
+    const debt = debtHold({ owner, on, debts, exception, order: orderNo, lines: shipped || picked });
     if (debt) return debt;
     // Khi có orderNo, phải đối chiếu đơn: đúng chủ hàng và đã đóng gói xong mới được bàn giao
     if (orderNo) {
-      const o = SEED.outboundOrders.find(x => x.order === orderNo);
+      const o = orderRow;
       if (!o) return no('ORDER_NOT_FOUND');
       if (o.owner !== owner) return no('LPN_OWNER_MISMATCH');
-      if (o.status !== 'PACKED') return no('ORDER_NOT_PACKED', { status: o.status });
+      // Hợp đồng không bắt buộc đóng gói thì lấy đủ hàng là giao được
+      const loose = owner !== 'OWN' && RULES.stepFor(owner, 'STORE', 'PACK', on) !== 'REQUIRED' && o.status === 'PICKING' && o.allocations?.length && o.allocations.every(a => a.picked === a.qty);
+      if (o.status !== 'PACKED' && !loose) return no('ORDER_NOT_PACKED', { status: o.status });
     }
     if (owner === 'OWN') return yes('OK', { output: 'DELIVERY_NOTE', locked: true });
     const fees = buckets.map(b => RULES.feeRateTerm({ supplier: owner, receivedOn: b.receivedOn, on, feeType: 'PALLET_OUT' }));
     // Hợp đồng ghi chặn thì phải có đơn giá mới chốt được; mặc định vẫn cho xuất và báo kế toán bổ sung
     const blocked = fees.find(f => !f.ok && f.mode === 'BLOCK');
     if (blocked) return no('FEE_RATE_MISSING', { contract: blocked.contract });
+    // Hàng chuyển thẳng đã thu phí chuyển thẳng lúc nhận thì không thu thêm phí xuất
+    const paid = direct && (RULES.termsOn(RULES.termOn(owner, on, 'STORE') || RULES.latestContract(owner, on), on).otherFees || []).some(f => f.event === 'CROSS_DOCK');
     const lines = buckets.map((b, k) => { const fee = fees[k], row = { receivedOn: b.receivedOn, pallets: b.pallets };
+      if (paid) return { ...row, amount: 0, direct: true };
       if (fee.code === 'FEE_INCLUDED') return { ...row, amount: 0, contract: fee.contract, included: true };
       return fee.ok ? { ...row, rate: fee.rate, amount: fee.rate * b.pallets, contract: fee.contract, basis: fee.basis } : { ...row, amount: 0, feeMissing: true };
     });
-    const amount = lines.reduce((a, l) => a + l.amount, 0), missing = lines.some(l => l.feeMissing), single = lines.length === 1 ? lines[0] : null;
-    return yes('OK', { output: 'OUTBOUND_RECEIPT', locked: true, billable: { PALLET_OUT: pallets, amount, lines, ...(lines.every(l => l.included) ? { included: true } : {}), ...(single && single.rate ? { rate: single.rate, contract: single.contract, basis: single.basis } : {}), ...(missing ? { feeMissing: true } : {}) } });
+    // Phí theo đơn, theo món, theo chuyến: hợp đồng khai trong phí riêng, gắn với việc giao đơn
+    const extra = work ? RULES.eventFees({ supplier: owner, event: 'SHIP', work, on }) : [];
+    const amount = lines.reduce((a, l) => a + l.amount, 0) + extra.reduce((a, l) => a + l.amount, 0), missing = lines.some(l => l.feeMissing), single = lines.length === 1 ? lines[0] : null;
+    return yes('OK', { output: 'OUTBOUND_RECEIPT', locked: true, billable: { PALLET_OUT: pallets, amount, lines, ...(extra.length ? { extra } : {}), ...(lines.every(l => l.included) ? { included: true } : {}), ...(single && single.rate ? { rate: single.rate, contract: single.contract, basis: single.basis } : {}), ...(missing ? { feeMissing: true } : {}) } });
   }
 
   return { createOutbound, importOrders, allocateOrder, pickScan, packOrder, cancelOutbound, handoverOutbound, debtHold };

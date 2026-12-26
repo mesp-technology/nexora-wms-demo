@@ -26,21 +26,22 @@ Object.assign(RULES, (() => {
   }
 
   // CC-01: tạo đợt kiểm kê mới
-  function createCount({ scope, target, freeze, blind, role, user, managerPresent = false, on = SEED.today, busyLocations }) {
+  function createCount({ scope, target, blind, role, user, managerPresent = false, on = SEED.today, busyLocations }) {
     const stop = RULES.deny('cc.plan', { role, user, managerPresent, on });
     if (stop) return no(stop);
     if (!['ZONE', 'LOCATION', 'SKU', 'OWNER'].includes(scope)) return no('CC_SCOPE_INVALID');
     if (!target?.trim()) return no('CC_TARGET_REQUIRED');
     if (scope === 'OWNER' && target !== 'OWN' && !SEED.suppliers.some(s => s.code === target)) return no('OWNER_UNKNOWN');
     if (scope === 'SKU' && !RULES.item(target)) return no('ITEM_UNKNOWN');
+    // Hợp đồng không dùng bước kiểm kê riêng thì không lập đợt theo chủ hàng; ô của họ vẫn được kiểm khi kho kiểm theo dãy
+    if (scope === 'OWNER' && target !== 'OWN' && RULES.stepFor(target, 'STORE', 'COUNT', on) === 'OFF') return no('STEP_NOT_USED', { step: 'COUNT' });
     const locs = ccScopeLocations({ scope, target });
     if (!locs.length) return no('CC_SCOPE_EMPTY');
     const busy = busyLocations ?? SEED.cycleCounts.filter(c => ['PLANNED', 'COUNTING', 'REVIEWING', 'APPROVED'].includes(c.status)).flatMap(c => c.locations);
     const conflict = locs.filter(l => busy.includes(l));
     if (conflict.length) return no('CC_LOCATION_BUSY', { locations: conflict });
-    const useFreeze = freeze ?? (RULES.settingOn('ccFreezeMode', on) === 'FREEZE');
     const useBlind = blind ?? (RULES.settingOn('ccBlindMode', on) === 'BLIND');
-    return yes('CC_CREATED', { scope, target, locations: locs, freeze: useFreeze, blind: useBlind, showBook: !useBlind });
+    return yes('CC_CREATED', { scope, target, locations: locs, freeze: true, blind: useBlind, showBook: !useBlind });
   }
 
   // CC-01: hủy đợt kiểm kê khi chưa chốt điều chỉnh
@@ -152,8 +153,12 @@ Object.assign(RULES, (() => {
     const isStore = line.owner !== 'OWN';
     const contract = isStore ? (RULES.termOn(line.owner, on, 'STORE') || RULES.latestContract(line.owner, on, 'STORE')) : null;
     const secondLimit = isStore ? RULES.policyOf(contract, 'ccSecondApprovalAmount', on).value : RULES.settingOn('ccSecondApprovalAmount', on);
-    if (secondLimit > 0 && diffValue > secondLimit) {
-      if (!secondApprover) return no('SECOND_APPROVAL_REQUIRED', { diffValue, threshold: secondLimit });
+    // Hợp đồng chọn so ngưỡng với giá trị phần lệch hay với số tiền kho phải đền. Chưa tính được tiền đền thì vẫn so giá trị phần lệch.
+    const byComp = isStore && RULES.policyOf(contract, 'ccSecondBasis', on).value === 'COMPENSATION' && diffBase < 0 && fault === 'WAREHOUSE';
+    const payout = byComp ? RULES.compAmount({ term: RULES.termsOn(contract, on), sku: line.sku, base: Math.abs(diffBase), docBase: line.bookBase }) : null;
+    const weighed = payout?.ok && contract.method !== 'MANUAL' ? payout.amount : diffValue;
+    if (secondLimit > 0 && weighed > secondLimit) {
+      if (!secondApprover) return no('SECOND_APPROVAL_REQUIRED', { diffValue, threshold: secondLimit, ...(byComp ? { payout: weighed } : {}) });
       if (!RULES.validSecondApprover(secondApprover, user, line.count1By, managerPresent, 'cc.second') || secondApprover === line.count2By) {
         return no('SECOND_APPROVER_INVALID');
       }
@@ -197,7 +202,7 @@ Object.assign(RULES, (() => {
     });
   }
 
-  // CC-04: chốt phiếu điều chỉnh bất biến, ghi sổ biến động và mở khóa ô
+  // CC-04: chốt phiếu điều chỉnh, sau đó không sửa được, ghi sổ biến động và mở khóa ô
   function closeAdjustment({ countCode, user, role, managerPresent = false, on = SEED.today, lineStates }) {
     const stop = RULES.deny('cc.adjust', { role, user, managerPresent, on });
     if (stop) return no(stop);

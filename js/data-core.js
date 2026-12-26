@@ -35,14 +35,14 @@ const MODULES = [
   { id: 'IG', name: 'Trao đổi file Excel', level: 4, job: 'Nạp PO và SKU từ Excel; xuất kết quả nhập và bảng phí cho kế toán.', screens: null, needs: 'PO, đơn xuất, phiếu nhập đã chốt', ready: true, page: 'trao-doi-excel' },
   { id: 'PT', name: 'Cổng chủ hàng', level: 4, job: 'Đối tác gửi hàng tự tạo yêu cầu nhập, xuất, xem tồn và phí của mình.', screens: null, needs: 'Tồn kho, tính phí', ready: true, page: 'cong-chu-hang' },
   { id: 'TR', name: 'Điều chuyển & bổ sung', level: 3, job: 'Chuyển giữa kho, chuyển ô, bổ sung hàng xuống ô lấy lẻ.', screens: null, needs: 'Tồn kho, sơ đồ kho', ready: true, page: 'dieu-chuyen' },
-  { id: 'CC', name: 'Kiểm kê & điều chỉnh', level: 3, job: 'Kiểm kê xoay vòng theo ô, mã hàng, chủ hàng; người đếm không thấy số sổ, đếm lại khác người, duyệt chênh lệch và chốt phiếu điều chỉnh bất biến.', screens: null, needs: 'Tồn kho', ready: true, page: 'kiem-ke' },
+  { id: 'CC', name: 'Kiểm kê & điều chỉnh', level: 3, job: 'Kiểm kê xoay vòng theo ô, mã hàng, chủ hàng; người đếm không thấy số sổ, đếm lại khác người, duyệt chênh lệch rồi chốt phiếu điều chỉnh.', screens: null, needs: 'Tồn kho', ready: true, page: 'kiem-ke' },
   { id: 'RT', name: 'Hàng trả', level: 3, job: 'Đại lý trả về, trả nhà cung cấp, phân loại và nhập lại kho.', screens: null, needs: 'Nhập kho, xuất kho', ready: true, page: 'hang-tra' },
   { id: 'BI', name: 'Tính phí & đối soát', level: 3, job: 'Cộng phí lưu kho, nhập, xuất và dịch vụ riêng của hàng gửi theo kỳ, đối soát với chủ hàng rồi chốt kỳ.', screens: null, needs: 'Hợp đồng gửi kho, sổ biến động tồn', ready: true, page: 'tinh-phi' },
   { id: 'IN', name: 'Nhập kho', level: 2, job: 'Nhận hàng nội bộ và hàng gửi, từ phiếu nhập đến khi hàng nằm đúng ô.', screens: null, needs: 'PO hoặc yêu cầu gửi hàng, SKU, vị trí, hợp đồng', ready: true, page: 'nhap-kho' },
   { id: 'IV', name: 'Tồn kho', level: 2, job: 'Tồn theo chủ hàng, ô, LPN, lô, serial; tách/gộp pallet; thu hồi lô; khóa/mở hàng; truy xuất.', screens: null, needs: 'Sổ biến động tồn', ready: true, page: 'ton-kho' },
   { id: 'OU', name: 'Xuất kho', level: 2, job: 'Phân bổ FEFO theo chủ hàng, ưu tiên lô cận hạn, lấy hàng, đóng gói, bàn giao xe.', screens: null, needs: 'Tồn khả dụng', ready: true, page: 'xuat-kho' },
   { id: 'MD', name: 'Dữ liệu gốc', level: 1, job: 'SKU, đơn vị tính, nhà cung cấp, điểm nhận hàng.', screens: null, needs: 'Không phụ thuộc', ready: true, page: 'du-lieu-goc' },
-  { id: 'CT', name: 'Hợp đồng đối tác', level: 1, job: 'Hợp đồng mua bán ghi giá mua; hợp đồng gửi kho ghi phí dịch vụ, bồi thường. Cả hai ghi hạn dùng tối thiểu và chính sách riêng của đối tác.', screens: null, needs: 'Đối tác, SKU', ready: true, page: 'hop-dong' },
+  { id: 'CT', name: 'Hợp đồng đối tác', level: 1, job: 'Hợp đồng mua bán ghi giá mua; hợp đồng gửi kho ghi phí dịch vụ, bồi thường. Mẫu sẵn cho từng kiểu đối tác, và phiếu ngoại lệ khi cần làm khác một lần.', screens: null, needs: 'Đối tác, SKU', ready: true, page: 'hop-dong' },
   { id: 'LO', name: 'Sơ đồ kho', level: 1, job: 'Kho, khu, dãy, tầng, ô; tải trọng, nhiệt độ, cửa nhận.', screens: null, needs: 'Không phụ thuộc', ready: true, page: 'so-do-kho' }
 ];
 const ROLES = [
@@ -55,7 +55,7 @@ const MATRIX = {};
 const MODULE_VIEW = {
   MD: 'PLANNER RECEIVER FORKLIFT PICKER QC MANAGER DEPUTY ACCOUNTANT CHIEF_ACC LEGAL ADMIN',
   LO: 'PLANNER RECEIVER FORKLIFT PICKER QC MANAGER DEPUTY ADMIN',
-  CT: 'MANAGER DEPUTY ACCOUNTANT CHIEF_ACC LEGAL',
+  CT: 'PLANNER MANAGER DEPUTY ACCOUNTANT CHIEF_ACC LEGAL',
   IN: 'PLANNER RECEIVER QC FORKLIFT MANAGER DEPUTY ACCOUNTANT CHIEF_ACC',
   IV: 'PLANNER RECEIVER QC FORKLIFT PICKER MANAGER DEPUTY ACCOUNTANT CHIEF_ACC LEGAL',
   OU: 'PLANNER PICKER MANAGER DEPUTY ACCOUNTANT CHIEF_ACC',
@@ -85,7 +85,7 @@ const PRINCIPLES = [
 const GLOSSARY = [
   ['ASN', 'Phiếu nhập dự kiến: báo trước hàng gì, bao nhiêu và khi nào tới kho.'], ['PO', 'Đơn mua hàng, nạp từ file Excel của bộ phận Mua hàng. Một PO có thể giao thành nhiều phiếu nhập (ASN).'],
   ['Hàng nội bộ', 'Hàng công ty đã mua. Nhập theo PO và trả tiền theo giá mua trong hợp đồng.'], ['Hàng gửi', 'Hàng của đối tác nhờ kho giữ. Kho thu phí dịch vụ, không trả tiền hàng.'], ['Chủ hàng', 'Bên sở hữu hàng trên pallet: công ty hoặc đối tác gửi hàng.'],
-  ['Đối tác', 'Bên bán hàng cho công ty hoặc gửi hàng ở kho. Một đối tác có thể làm cả hai và dùng chung một mã NCC.'], ['Yêu cầu gửi hàng', 'Thông báo của chủ hàng: gửi hàng gì, bao nhiêu, khi nào tới. Dùng thay cho PO với hàng gửi.'],
+  ['Mẫu hình thái đối tác', 'Bộ điền sẵn cho một kiểu hợp tác: các bước cần làm, chính sách và phí. Soạn hợp đồng thì chép từ mẫu rồi sửa.'], ['Phiếu ngoại lệ', 'Cho phép đúng một việc vượt mức hợp đồng, có số lượng, lý do và ngày hết hạn.'], ['Chuyển thẳng', 'Hàng vừa nhận được đưa sang xe giao luôn, không cất lên kệ. Còn gọi là cross-dock.'], ['Đối tác', 'Bên bán hàng cho công ty hoặc gửi hàng ở kho. Một đối tác có thể làm cả hai và dùng chung một mã NCC.'], ['Yêu cầu gửi hàng', 'Thông báo của chủ hàng: gửi hàng gì, bao nhiêu, khi nào tới. Dùng thay cho PO với hàng gửi.'],
   ['Giá trị khai báo', 'Giá trị một đơn vị hàng gửi, ghi trong hợp đồng gửi kho. Chỉ dùng để tính bồi thường.'], ['Biên nhận gửi kho', 'Chứng từ tạo khi chốt phiếu hàng gửi, ghi số lượng hàng kho đã nhận giữ cho chủ hàng.'],
   ['SKU', 'Mã hàng: mã nhỏ nhất được quản lý riêng, ví dụ MILK-1L.'], ['Đơn vị gốc', 'Đơn vị nhỏ nhất của mã hàng (hộp, bao, cái). Mọi số tồn được lưu theo đơn vị này.'],
   ['LPN', 'Mã kiện hàng (License Plate Number): mã dán trên pallet hoặc thùng, dùng để quét và theo dõi cả kiện.'], ['Lô', 'Nhóm hàng cùng đợt sản xuất, xác định bằng chủ hàng + mã hàng + số lô. Trong cùng tổ hợp đó, hàng phải có một hạn dùng.'],

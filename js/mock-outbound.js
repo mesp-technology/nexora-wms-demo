@@ -13,6 +13,13 @@ Object.assign(MOCK, {
         `<div class="split"><div><div class="grid4">${fld('Chủ hàng', ownerChip(t.input.owner))}${fld('Bảng phí', `<code>${d.bill}</code>`)}${fld('Hạn trả', dmy(d.dueOn), 'err')}${fld('Còn nợ', dong(d.amount - d.paidAmount), 'err')}</div>${verdict(r, 'Kho vẫn giữ hàng. Không tạo đơn, không phân bổ và không thay đổi tồn.')}${policyNote(t.input.owner, 'STORE', ['overdueDebtMode'])}</div>
         <div class="side"><h5>Cách mở lại</h5><p>Phần mềm kế toán đồng bộ số đã trả. Khi số còn nợ về 0, yêu cầu xuất được phép tạo lại.</p>${fld('Nguồn số nợ', `<code>${d.source}</code>`)}${fld('Đồng bộ lúc', d.syncedAt)}</div></div>`);
     }
+    if (st === 'ngoaile') {
+      const t = T('TC-4127'), i = t.input, r = RULES.createOutbound(i), bad = RULES.createOutbound(T('TC-4128').input), x = SEED.exceptions.find(e => e.code === i.exception), d = SEED.receivables.find(y => y.owner === i.owner), unit = RULES.item(x.sku).base;
+      return web('OU-01', 'Tạo đơn xuất theo phiếu ngoại lệ', `${nameOf(i.owner)}, yêu cầu ${i.requestDoc}`, btn('Tạo đơn xuất', r.ok ? 'pri' : 'off'), 'lan.pln',
+        `<div class="split"><div><div class="grid4">${fld('Chủ hàng', ownerChip(i.owner))}${fld('Hàng', RULES.item(x.sku).name)}${fld('Số lượng', `${i.lines[0].qty} ${unit}`)}${fld('Còn nợ quá hạn', dong(d.amount - d.paidAmount), 'err', P('OU17'))}</div>${fld('Phiếu ngoại lệ', `<code>${x.code}</code>, nhiều nhất ${x.max} ${unit}, hết ngày ${dmy(x.until)}`, '', P('C30'))}
+        ${note('g', `Được xuất đúng ${i.lines[0].qty} ${unit}`, 'Đơn ghi kèm số phiếu ngoại lệ. Hàng còn lại của An Khê vẫn bị giữ.')}</div>
+        <div class="side"><h5>Nếu nhập 51 ${unit}</h5>${verdict(bad)}<p class="cap"><a href="#ct-08">Mở phiếu ngoại lệ</a></p></div></div>`);
+    }
     if (['huy', 'huychan'].includes(st)) {
       const t = T(st === 'huy' ? 'TC-4109' : 'TC-4110'), i = t.input, r = RULES.cancelOutbound(i), o = SEED.outboundOrders.find(x => x.order === i.orderNo);
       return web('OU-01', 'Hủy đơn xuất', `${o.order} · ${o.customer} · ${outChip(r.ok ? r.status : o.status)}`, btn('Xác nhận hủy', r.ok ? 'pri' : 'off'), 'tri.mgr',

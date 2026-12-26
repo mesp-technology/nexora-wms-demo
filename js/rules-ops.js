@@ -4,7 +4,6 @@ Object.assign(RULES, (() => {
   const yes = (code, more) => ({ ok: true, code, ...more });
   const transferOf = code => SEED.transfers.find(x => x.code === code);
   const returnOf = code => SEED.returns.find(x => x.code === code);
-  const addWorkDays = (on, days) => { const d = new Date(on + 'T00:00:00Z'); let left = days; while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (![0, 6].includes(d.getUTCDay())) left--; } return d.toISOString().slice(0, 10); };
 
   const countingAt = RULES.countingAt;
   const levelOf = code => +code.split('-')[2];
@@ -165,8 +164,29 @@ Object.assign(RULES, (() => {
       if (ref.sku !== sku || returned + qtyBase > ref.base) return no('RT_EXCEEDS_ORIGINAL', { documented: ref.base, returned });
     }
     const c = owner !== 'OWN' ? RULES.termOn(owner, on, 'STORE') || RULES.latestContract(owner, on) : null;
-    const days = c ? RULES.policyOf(c, 'rtInspectDays', on).value : RULES.settingOn('rtInspectDays', on);
-    return yes('RT_CREATED', { type, status: 'PENDING_QC', inspectDueOn: addWorkDays(on, days), createdBy: user || null });
+    if (c && type === 'OWNER_RETURN' && RULES.stepOf(c, 'RETURN', on) === 'OFF') return no('STEP_NOT_USED', { step: 'RETURN', contract: c.contract });
+    const setting = key => c ? RULES.policyOf(c, key, on).value : RULES.settingOn(key, on);
+    const fee = c && type === 'OWNER_RETURN' ? returnFee({ supplier: owner, stage: 'ON_RECEIVE', qtyBase, on }) : null;
+    if (fee && !fee.ok) return fee;
+    return yes('RT_CREATED', { type, status: 'PENDING_QC', inspectDueOn: RULES.addWorkDays(on, setting('rtInspectDays'), setting('workWeek')), createdBy: user || null, ...(fee?.billable ? { billable: fee.billable } : {}) });
+  }
+
+  // Phí hàng trả thu đúng một lần, vào lúc hợp đồng chọn: khi nhận, khi phân loại xong hoặc khi nhập lại. mode: thử với mức khác.
+  function returnFee({ supplier, stage, mode, qtyBase = 1, doc, on = SEED.today }) {
+    const c = RULES.termOn(supplier, on, 'STORE') || RULES.latestContract(supplier, on);
+    if (!c) return no('CONTRACT_MISSING');
+    if ((mode || RULES.policyOf(c, 'rtFeeMode', on).value) !== stage) return yes('OK', { billable: null });
+    const fee = RULES.feeRateTerm({ supplier, receivedOn: on, on, feeType: 'RETURN_IN' });
+    if (!fee.ok || !fee.rate) return no('RETURN_FEE_MISSING', { contract: c.contract });
+    const qty = RULES.termsOn(c, on).otherFees.find(f => f.code === 'RETURN_IN')?.per === 'ITEM' ? qtyBase : 1;
+    return yes('OK', { billable: { RETURN_IN: qty, rate: fee.rate, amount: fee.rate * qty, contract: fee.contract, ...(doc ? { doc } : {}) } });
+  }
+  // Hàng trả đạt nhưng hạn còn lại ngắn hơn mức giao tối thiểu của chủ hàng thì không nhập lại; làm gì tiếp theo mục rtShortLifeMode
+  function returnShelf({ owner, expiry, on = SEED.today }) {
+    if (!expiry) return yes('OK');
+    const c = owner !== 'OWN' ? RULES.termOn(owner, on, 'STORE') || RULES.latestContract(owner, on) : null, get = key => c ? RULES.policyOf(c, key, on).value : RULES.settingOn(key, on);
+    const left = RULES.daysLeft(expiry, on), need = get('minOutDays');
+    return left < 0 ? no('EXPIRED') : left < need ? no('RT_SHORT_LIFE', { left, need, next: get('rtShortLifeMode') }) : yes('OK', { left, need });
   }
 
   // RT-02: phân loại xong mới được duyệt; ảnh là mảng ID ở API, số lượng ảnh chỉ dùng cho test gọn
@@ -179,7 +199,9 @@ Object.assign(RULES, (() => {
     if (![goodBase, damagedBase].every(x => Number.isInteger(x) && x >= 0) || goodBase + damagedBase !== rt.qtyBase) return no('RT_QTY_MISMATCH');
     const photoCount = Array.isArray(photos) ? photos.length : photos;
     if (damagedBase > 0 && !(photoCount > 0)) return no('PHOTO_REQUIRED');
-    return yes('RT_CLASSIFIED', { status: 'CLASSIFIED', qcStatus: 'DONE', classifiedBy: user || null, restockCandidate: goodBase, quarantineDamaged: damagedBase, directToAvailable: false, overdue: !!(rt.inspectDueOn && on > rt.inspectDueOn) });
+    const fee = rt.type === 'OWNER_RETURN' && rt.owner !== 'OWN' ? returnFee({ supplier: rt.owner, stage: 'ON_CLASSIFY', qtyBase: rt.qtyBase, doc: returnCode, on }) : null;
+    if (fee && !fee.ok) return fee;
+    return yes('RT_CLASSIFIED', { ...(fee?.billable ? { billable: fee.billable } : {}), status: 'CLASSIFIED', qcStatus: 'DONE', classifiedBy: user || null, restockCandidate: goodBase, quarantineDamaged: damagedBase, directToAvailable: false, overdue: !!(rt.inspectDueOn && on > rt.inspectDueOn) });
   }
 
   // RT-03: qcStatus và kết quả phân loại đọc từ bản ghi máy chủ, không nhận boolean do request tự khai
@@ -196,15 +218,13 @@ Object.assign(RULES, (() => {
     const mode = c ? RULES.policyOf(c, 'rtRestockMode', on).value : RULES.settingOn('rtRestockMode', on);
     if (decision === 'RESTOCK') {
       if (rt.type === 'SUPPLIER_RETURN') return no('RT_DECISION_INVALID');
-      if (rt.expiry && RULES.daysLeft(rt.expiry, on) < 0) return no('EXPIRED');
+      const shelf = returnShelf({ owner: rt.owner, expiry: rt.expiry, on });
+      if (!shelf.ok) return shelf;
       if (mode === 'QC_REQUIRED' && !RULES.rolesOf(rt.classifiedBy).includes('QC')) return no('RT_QC_REQUIRED');
       if (!(rt.goodBase > 0)) return no('RT_NOTHING_TO_RESTOCK');
-      let billable = null;
-      if (c && RULES.policyOf(c, 'rtFeeMode', on).value === 'PER_RETURN') {
-        const fee = RULES.feeRateTerm({ supplier: rt.owner, receivedOn: rt.receivedOn || on, on, feeType: 'RETURN_IN' });
-        if (!fee.ok) return no('RETURN_FEE_MISSING', { contract: fee.contract });
-        billable = { RETURN_IN: 1, rate: fee.rate, amount: fee.rate, contract: fee.contract, doc: returnCode };
-      }
+      const fee = c ? returnFee({ supplier: rt.owner, stage: 'ON_RESTOCK', qtyBase: rt.qtyBase, doc: returnCode, on }) : null;
+      if (fee && !fee.ok) return fee;
+      const billable = fee?.billable;
       return yes('RT_RESTOCKED', { status: 'RESTOCKED', stockStatus: 'AVAILABLE', movement: 'RETURN_IN', qtyBase: rt.goodBase, damagedKept: rt.damagedBase, ...(billable ? { billable } : {}) });
     }
     if (decision === 'RETURN_SUPPLIER') {
@@ -215,5 +235,5 @@ Object.assign(RULES, (() => {
     return no('RT_DECISION_INVALID');
   }
 
-  return { createTransfer, replenishPlan, approveTransfer, executeTransferScan, receiveTransfer, createReturn, classifyReturn, approveReturn };
+  return { createTransfer, replenishPlan, approveTransfer, executeTransferScan, receiveTransfer, createReturn, returnFee, returnShelf, classifyReturn, approveReturn };
 })());

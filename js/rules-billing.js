@@ -57,6 +57,7 @@ Object.assign(RULES, (() => {
       const groups = new Map();
       for (const s of mine) if (s.in <= d && !s.rented && chargeable(s, d, supplier)) {
         const r = RULES.feeRateTerm({ supplier, receivedOn: s.in, on: d, feeType: 'PALLET_DAY' });
+        if (r.notCharged) continue;
         if (!r.ok) { if (!t.fees.M2_MONTH && !t.fees.MONTH_FLAT) lack('PALLET_DAY', d, r); continue; }
         const k = `${r.contract}|${r.rate}`, g = groups.get(k) || { r, n: 0, fill: 0 }; g.n++; g.fill += s.fill; groups.set(k, g);
       }
@@ -66,6 +67,7 @@ Object.assign(RULES, (() => {
     // Phí một lần: nhập, xuất, dịch vụ riêng
     for (const e of events.filter(e => e.owner === supplier && e.on >= from && e.on <= until)) {
       const r = RULES.feeRateTerm({ supplier, receivedOn: e.receivedOn || e.on, on: e.on, feeType: e.fee });
+      if (r.notCharged) continue;
       if (r.code === 'FEE_INCLUDED') add(e.fee, r.contract, 0, e.qty, { included: true }); else if (r.ok) add(e.fee, r.contract, r.rate, e.qty); else lack(e.fee, e.on, r, e.doc);
     }
     const ORDER = ['M2_MONTH', 'MONTH_FLAT', 'PALLET_DAY', 'PALLET_IN', 'PALLET_OUT'], rank = f => (ORDER.indexOf(f) + 1) || 9;
@@ -100,6 +102,7 @@ Object.assign(RULES, (() => {
     if (stop) return no(stop);
     const c = contractAt(supplier, on);
     if (!c) return no('BILL_NOT_STORE');
+    if (RULES.stepOf(c, 'SERVICE', on) === 'OFF') return no('STEP_NOT_USED', { step: 'SERVICE', contract: c.contract });
     if (!RULES.termsOn(c, on).otherFees.some(f => f.code === fee)) return no('SERVICE_NOT_IN_CONTRACT', { contract: c.contract });
     if (!(qty > 0)) return no('SERVICE_QTY_INVALID');
     if (!doc?.trim()) return no('SERVICE_DOC_REQUIRED');
@@ -146,7 +149,7 @@ Object.assign(RULES, (() => {
     return yes('BILL_SENT', { status: 'SENT', answerBy: answerBy(b.supplier, on) });
   }
   // Ngày cuối cùng chủ hàng được trả lời, đếm theo ngày làm việc
-  const answerBy = (supplier, sentOn) => { const n = setting(supplier, 'statementDays', sentOn); let d = sentOn; while (RULES.workDays(sentOn, d) < n) d = addDays(d, 1); return d; };
+  const answerBy = (supplier, sentOn) => { const n = setting(supplier, 'statementDays', sentOn); return RULES.addWorkDays(sentOn, n, setting(supplier, 'workWeek', sentOn)); };
   // BI-04: chủ hàng chưa trả lời thì đang ở đâu
   function statementState({ supplier, sentOn, on = SEED.today }) {
     const last = answerBy(supplier, sentOn), more = { answerBy: last };

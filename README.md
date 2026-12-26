@@ -7,7 +7,7 @@ Catalog tĩnh cho 14 module WMS, gồm giao diện mẫu, quy tắc nghiệp v�
 - Mở `index.html` để đọc bản web tương tác.
 - Mở `guide/demo-guide.html` để đọc hướng dẫn sử dụng demo và nghiệp vụ theo bộ phận.
 - `node tools/guide-pdf.cjs`: xuất `NexoraWMS-huong-dan-demo.pdf` từ hướng dẫn đó.
-- `node tools/check.cjs`: chạy toàn bộ ca kiểm, soát liên kết/dữ liệu chéo (gồm hàng kỵ nhau) và chạy hết trang Chạy thử một vòng, có cả nhánh hủy đơn trả kệ.
+- `node tools/check.cjs`: chạy toàn bộ ca kiểm, soát liên kết/dữ liệu chéo (gồm hàng kỵ nhau) và chạy hết hai trang Chạy thử một vòng và Thử một đối tác mới, so tiền phí với số tính tay.
 - `node tools/render.cjs`: mở thử mọi trang, màn hình và trạng thái bằng Chrome headless để phát hiện lỗi hiển thị.
 - `node tools/pdf.cjs`: xuất `NexoraWMS-catalog.pdf`; lệnh thất bại nếu có trang tràn hoặc bị co dưới 0,6.
 
@@ -15,9 +15,15 @@ Cần Chrome/Chromium. Nếu công cụ không tự tìm thấy, đặt biến `
 
 ## Kiểm thử với người dùng
 
-Mục **Kiểm thử → Theo bộ phận & góp ý** gồm 26 kịch bản kiểm thử chấp nhận của người dùng (UAT), phân cho bảy bộ phận nội bộ và chủ hàng bên ngoài. Mỗi kịch bản ghi rõ người thực hiện, màn hình, ca kiểm gốc, kết quả mong đợi và bằng chứng cần lưu.
+Mục **Kiểm thử → Theo bộ phận & góp ý** gồm 28 kịch bản kiểm thử chấp nhận của người dùng (UAT), phân cho bảy bộ phận nội bộ và chủ hàng bên ngoài. Mỗi kịch bản ghi rõ người thực hiện, màn hình, ca kiểm gốc, kết quả mong đợi và bằng chứng cần lưu.
 
 Đây là **kế hoạch UAT, chưa phải kết quả nghiệm thu thật**. Catalog không gửi góp ý lên máy chủ; dùng nút **Chép mẫu góp ý** để đưa vào công cụ quản lý lỗi chung của nhóm.
+
+## Triển khai
+
+- Bản web: `https://demo-wms.mespdevlab.tech` qua Coolify project **Nexora F&B Demo**, application `demo-wms`.
+- Mã triển khai: `https://github.com/mesp-technology/nexora-wms-demo` (dữ liệu mẫu công khai).
+- Docker/Nginx phục vụ thư mục tĩnh; Cloudflare wildcard tunnel đưa domain về server Coolify.
 
 ## Cấu trúc
 
@@ -26,5 +32,7 @@ Mục **Kiểm thử → Theo bộ phận & góp ý** gồm 26 kịch bản ki�
 - `js/data-*.js`: quy tắc trình bày, màn hình, nhu cầu người dùng, ca kiểm, API và bảng dữ liệu.
 - `js/mock-*.js`: giao diện mẫu theo trạng thái.
 - `js/rules-run.js`, `js/view-run.js`: trang Chạy thử một vòng, từ gửi hàng tới tính phí, gọi lại các hàm trong `rules-*.js`.
+- `js/seed-flex.js`, `js/rules-flex.js`, `js/data-flex.js`, `js/mock-flex.js`: mẫu hình thái đối tác, bước theo hợp đồng, phí ghép và phiếu ngoại lệ một lần.
+- `js/rules-trial.js`, `js/view-partner.js`: trang Thử một đối tác mới.
 - `js/data-uat.js`: phân công UAT và quy ước ghi góp ý/báo lỗi.
 - `js/views.js`: khối nội dung dùng chung cho web/PDF.

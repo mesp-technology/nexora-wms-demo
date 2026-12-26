@@ -18,13 +18,13 @@ Object.assign(MOCK, {
     }
     if (st === 'tao' || st === 'chan') {
       const t = T(st === 'tao' ? 'TC-7102' : 'TC-7103'), i = t.input, r = RULES.createCount(i);
-      return web('CC-01', 'Tạo đợt kiểm kê', 'Chọn phạm vi, có khóa ô và ẩn số sổ hay không', btn('Lưu đợt', r.ok ? 'pri' : 'off'), i.role === 'PLANNER' ? 'lan.pln' : 'tri.mgr',
+      return web('CC-01', 'Tạo đợt kiểm kê', 'Chọn phạm vi cần đếm', btn('Lưu đợt', r.ok ? 'pri' : 'off'), i.role === 'PLANNER' ? 'lan.pln' : 'tri.mgr',
         `<div class="split"><div><h5 class="sub" style="margin-top:0">Phạm vi kiểm kê ${P('CC01')}</h5>
         <div class="seg3 four">${Object.entries(CC_SCOPE).map(([k, v]) => `<div class="radio ${k === i.scope ? 'on' : ''}">${v}</div>`).join('')}</div>
-        <div class="grid4 gap">${fld('Đối tượng', `<code>${i.target}</code>`, r.ok ? '' : 'err')}${fld('Khóa ô khi đếm', 'Có (theo kho)', '', P('CC02'))}${fld('Số trên sổ', 'Ẩn với người đếm')}${fld('Ngày lập', dmy(SEED.today))}</div>
+        <div class="grid4 gap">${fld('Đối tượng', `<code>${i.target}</code>`, r.ok ? '' : 'err')}${fld('Khóa ô khi đếm', 'Luôn khóa', '', P('CC02'))}${fld('Số trên sổ', 'Ẩn với người đếm')}${fld('Ngày lập', dmy(SEED.today))}</div>
         ${r.ok ? `<h5 class="sub">Ô sẽ đưa vào đợt (${r.locations.length})</h5><table><thead><tr><th>Mã ô</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead><tbody>${r.locations.map(l => `<tr><td><code>${l}</code></td><td>${chip(['Sẵn sàng khóa', 'b'])}</td><td>Thuộc ${ccOwnerName(i.target)}</td></tr>`).join('')}</tbody></table>`
         : `<h5 class="sub">Ô xung đột</h5>${verdict(r, `Ô ${r.locations.map(x => `<code>${x}</code>`).join(', ')} đang nằm trong đợt <code>KK-2701-01</code> chưa chốt.`)}`}</div>
-        <div class="side"><h5>Mặc định của kho ${P('CC02')}</h5>${note('b', 'Đang ẩn số sổ', 'Người đếm chỉ thấy số tồn trên sổ sau khi bấm xác nhận.')}${note('o', 'Khóa ô đang bật', 'Ô trong đợt tạm dừng nhập và xuất cho tới khi chốt.')}<p class="cap">Đổi mặc định tại <a href="#ad-01">Cài đặt kho (AD-01)</a>.</p></div></div>`);
+        <div class="side"><h5>Mặc định của kho ${P('CC02')}</h5>${note('b', 'Đang ẩn số sổ', 'Người đếm chỉ thấy số tồn trên sổ sau khi bấm xác nhận.')}${note('o', 'Ô trong đợt luôn bị khóa', 'Tạm dừng nhập và xuất ở các ô này cho tới khi chốt.')}<p class="cap">Đổi mức ẩn số sổ tại <a href="#ad-01">Cài đặt kho (AD-01)</a>.</p></div></div>`);
     }
     const rows = SEED.cycleCounts, cnt = s => rows.filter(c => c.status === s).length;
     return web('CC-01', 'Kế hoạch kiểm kê', 'Theo dõi các đợt kiểm xoay vòng theo ô, mã hàng và chủ hàng', btn('Tạo đợt kiểm kê', 'pri'), 'tri.mgr',
