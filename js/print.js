@@ -67,8 +67,8 @@
   }
   if (!CUSTOMER && DECISIONS_OPEN.length) add('Theo dõi', 'Điểm cần chốt', 'Các giá trị trong giao diện mẫu và ca kiểm là đề xuất cho tới khi được chốt.', V.decisions(), 'id="can-chot"');
   // Lịch sử DECISIONS_DONE là nội bộ, không in vào bản public hoặc bản full.
-  const gn = Math.ceil(GLOSSARY.length / 2);
-  [GLOSSARY.slice(0, gn), GLOSSARY.slice(gn)].forEach((g, k) => add('Theo dõi', `Thuật ngữ ${k + 1}/2`, 'Cách gọi thống nhất trên giao diện, tài liệu và trong mã nguồn.', V.glossary(g), k === 0 ? 'id="thuat-ngu"' : ''));
+  const glossaryParts = 3, gn = Math.ceil(GLOSSARY.length / glossaryParts);
+  Array.from({ length: glossaryParts }, (_, k) => GLOSSARY.slice(k * gn, (k + 1) * gn)).forEach((g, k) => add('Theo dõi', `Thuật ngữ ${k + 1}/${glossaryParts}`, 'Tên đầy đủ, cách hiểu và cách dùng thống nhất trên giao diện, tài liệu và trong mã nguồn.', V.glossary(g), k === 0 ? 'id="thuat-ngu"' : ''));
   document.body.insertAdjacentHTML('beforeend', pages.map(p => p + '<footer class="ft"><span>Catalog nghiệp vụ NexoraWMS</span><span></span></footer></section>').join(''));
 
   // Chia bảng theo chiều cao thực tế ở cỡ 100%. Một ca quá cao vẫn được giữ nguyên một trang để không cắt ngữ cảnh.
