@@ -21,7 +21,7 @@ Object.assign(RULES, (() => {
   }
 
   // OU-06: chốt một chuyến. scanned: mã kiện đã quét lên xe. left: đơn để lại kho kèm lý do và bằng chứng đã dỡ/cất. ownSigned: đơn đã ký biên bản riêng.
-  function handoverTrip({ trip, scanned = [], left = [], ownSigned = [], vehiclePlate, driverName, pickerSigned = false, driverSigned = false, debts = SEED.receivables, hour, on = SEED.today, role = 'PICKER', user, managerPresent = false }) {
+  function handoverTrip({ trip, scanned = [], left = [], ownSignatureFileIds = [], vehiclePlate, driverName, debts = SEED.receivables, hour, on = SEED.today, role = 'PICKER', user, managerPresent = false, pickerSignatureFileId, driverSignatureFileId, signatureFiles = [] }) {
     const stop = RULES.deny('handover', { role, user, managerPresent, on });
     if (stop) return no(stop);
     const t = tripOf(trip);
@@ -36,15 +36,16 @@ Object.assign(RULES, (() => {
     const go = t.orders.filter(o => !left.some(l => l.order === o.order));
     if (!go.length) return no('TRIP_EMPTY');
     if (!vehiclePlate?.trim() || !driverName?.trim()) return no('TRANSPORT_INFO_REQUIRED');
+    const hasSignature = fileId => !!fileId && signatureFiles.some(f => f.id === fileId && f.status === 'SIGNED' && f.signedBy && f.signedAt);
+    if (!hasSignature(pickerSignatureFileId) || !hasSignature(driverSignatureFileId)) return no('SIGNATURE_MISSING');
     // Từng đơn phải qua đúng các điều kiện của OU-05. Đơn không qua được thì nêu tên để đưa xuống, các đơn khác không bị giữ theo.
-    const blocked = go.map(o => [o, RULES.handoverOutbound({ owner: o.owner, orderNo: o.order, order: o, pickerSigned: true, driverSigned: true, driverName, vehiclePlate, palletDates: o.pallets.map(p => ({ receivedOn: p.receivedOn, pallets: 1 })), debts, exception: o.exception, shipped: o.lines.map(l => ({ sku: l.sku, qty: l.base })), direct: t.direct === true, on, role, managerPresent })]).filter(([, r]) => !r.ok).map(([o, r]) => ({ order: o.order, code: r.code }));
+    const blocked = go.map(o => [o, RULES.handoverOutbound({ owner: o.owner, orderNo: o.order, order: o, pickerSignatureFileId, driverSignatureFileId, signatureFiles, driverName, vehiclePlate, palletDates: o.pallets.map(p => ({ receivedOn: p.receivedOn, pallets: 1 })), debts, exception: o.exception, shipped: o.lines.map(l => ({ sku: l.sku, qty: l.base })), direct: t.direct === true, on, role, managerPresent })]).filter(([, r]) => !r.ok).map(([o, r]) => ({ order: o.order, code: r.code }));
     if (blocked.length) return no('TRIP_ORDER_BLOCKED', { blocked });
     const need = go.flatMap(o => o.packages), wrong = [...new Set(scanned)].filter(p => !need.includes(p));
     if (wrong.length) return no('TRIP_PACKAGE_WRONG', { packages: wrong });
     const missing = go.map(o => ({ order: o.order, packages: o.packages.filter(p => !scanned.includes(p)) })).filter(x => x.packages.length);
     if (missing.length) return no('TRIP_PACKAGE_MISSING', { missing });
-    if (!pickerSigned || !driverSigned) return no('SIGNATURE_MISSING');
-    const alone = go.filter(o => docMode(o.owner, on) === 'ORDER').map(o => o.order), unsigned = alone.filter(o => !ownSigned.includes(o));
+    const alone = go.filter(o => docMode(o.owner, on) === 'ORDER').map(o => o.order), unsigned = alone.filter(orderNo => !signatureFiles.some(f => ownSignatureFileIds.includes(f.id) && f.orderNo === orderNo && f.status === 'SIGNED' && f.signedBy && f.signedAt));
     if (unsigned.length) return no('TRIP_OWN_SIGNATURE', { orders: unsigned });
     const byOwner = [...new Set(go.map(o => o.owner))].map(owner => {
       const list = go.filter(o => o.owner === owner), fee = owner === 'OWN' ? null : tripFee({ owner, orders: list, on, hour, direct: t.direct === true });

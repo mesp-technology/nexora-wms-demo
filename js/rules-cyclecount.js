@@ -59,9 +59,9 @@ Object.assign(RULES, (() => {
   function countScan({
     countCode, location, lpn, sku, uom, qty, lot, expiry, serials = [],
     damagedQty = 0, photos = 0, round = 1, unexpected = false,
-    user, role, managerPresent = false, clientScanId, seenScanIds = [], on = SEED.today
+    user, role, managerPresent = false, clientScanId, seenScanIds = [], on = SEED.today, storedResponse
   }) {
-    if (clientScanId && seenScanIds.includes(clientScanId)) return yes('REPLAYED', { duplicate: true });
+    if (clientScanId && seenScanIds.includes(clientScanId)) return storedResponse || yes('REPLAYED', { duplicate: true });
     const stop = RULES.deny('cc.count', { role, user, managerPresent, on });
     if (stop) return no(stop);
     const cc = countOf(countCode);

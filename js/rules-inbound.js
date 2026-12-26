@@ -26,8 +26,11 @@ const RULES = (() => {
   // Quyền lấy từ SEED.permissions, ủy quyền lấy từ SEED.delegations. deny trả mã lỗi, hoặc null khi được phép.
   // Phó chỉ dùng được quyền chung với Quản lý kho khi Quản lý kho vắng mặt.
   const permOf = key => SEED.permissions.find(p => p.key === key);
-  const delegated = (user, key, on = SEED.today) => SEED.delegations.find(d => d.to === user && d.perms.includes(key) && d.start <= on && on <= d.end);
-  function deny(key, { role, user, managerPresent = false, on } = {}) {
+  const activeUser = id => { const u = SEED.users.find(x => x.id === id); return u && !u.locked && !u.locked_at && !u.lockedAt && u.status !== 'LOCKED'; };
+  const delegated = (user, key, on = SEED.today) => SEED.delegations.find(d => d.to === user && d.perms.includes(key) && d.start <= on && on <= d.end && !d.revokedAt && !d.revoked_at && activeUser(d.from) && permOf(key)?.roles.some(r => rolesOf(d.from).includes(r)));
+  function deny(key, { role, user, managerPresent = false, on, warehouse } = {}) {
+    if (user && !activeUser(user)) return 'USER_LOCKED';
+    if (user && warehouse && !(SEED.userAssignments || []).some(a => a.user === user && a.warehouse === warehouse && !a.revoked_at && !a.revokedAt)) return 'WAREHOUSE_NOT_ASSIGNED';
     const p = permOf(key), has = (role ? [role] : rolesOf(user)).filter(r => p.roles.includes(r));
     if (has.length) return has.every(r => r === 'DEPUTY') && managerPresent && p.roles.includes('MANAGER') ? 'MANAGER_PRIORITY' : null;
     return user && delegated(user, key, on) ? null : 'ROLE_NOT_ALLOWED';
@@ -86,8 +89,8 @@ const RULES = (() => {
   // on: ngày của chứng từ đang xét (thường là ngày nhận hàng). asOf: ngày đang xử lý.
   // Phạm vi NEW chỉ áp dụng cho chứng từ từ ngày hiệu lực; OPEN áp dụng cả cho hàng và chứng từ còn dở có từ trước.
   // list: danh sách văn bản đem xét; để trống là các văn bản đã duyệt. Dùng khi xem trước ảnh hưởng của văn bản chưa duyệt.
-  function legalOn(key, on = SEED.today, asOf = on, list = approvedLimits(key)) {
-    const at = l => l.scope === 'OPEN' && asOf > on ? asOf : on;
+  function legalOn(key, on = SEED.today, asOf = on, list = approvedLimits(key), documentStatus = 'OPEN') {
+    const at = l => l.scope === 'OPEN' && documentStatus === 'OPEN' && asOf > on ? asOf : on;
     const live = list.filter(l => legalStart(l) <= at(l) && !(l.to && l.to < at(l)) && !list.some(n => n.replaces && n.replaces === l.code && legalStart(n) <= at(l)));
     return live.filter(hasLimit).length ? strictest(live.filter(hasLimit)) : null;
   }
@@ -106,14 +109,14 @@ const RULES = (() => {
   }
   // Văn bản nào buộc phải đổi giá trị này
   const legalCode = (value, limit) => (limit.list.find(l => l.only ? !l.only.includes(value) : (l.min != null && value < l.min && l.min === limit.min) || (l.max != null && value > l.max && l.max === limit.max)) || limit.list[0]).code;
-  const settingOn = (key, on = SEED.today, warehouse, asOf) => { const raw = settingRaw(key, on, warehouse); return withinLegal(raw, legalOn(key, on, asOf), policyDef(key).def); };
+  const settingOn = (key, on = SEED.today, warehouse, asOf, documentStatus = 'OPEN') => { const raw = settingRaw(key, on, warehouse); return withinLegal(raw, legalOn(key, on, asOf, undefined, documentStatus), policyDef(key).def); };
   // Mức đang dùng: hợp đồng có ghi riêng thì theo hợp đồng, không thì theo mức chung của kho; cả hai không được vượt giới hạn của luật.
   // Luôn trả kèm nguồn để màn hình ghi rõ. own: hợp đồng có ghi riêng hay không; raw: mức trước khi xét luật.
-  function policyOf(c, key, on = SEED.today, asOf) {
+  function policyOf(c, key, on = SEED.today, asOf, documentStatus = 'OPEN') {
     const def = policyDef(key);
     if (!def) return null;
     const mine = c && def.level === 'CONTRACT' ? termsOn(c, on).policy[key] : null, own = mine != null;
-    const raw = own ? mine : settingRaw(key, on), limit = legalOn(key, on, asOf), value = withinLegal(raw, limit, settingRaw(key, on)), cut = value !== raw;
+    const raw = own ? mine : settingRaw(key, on), limit = legalOn(key, on, asOf, undefined, documentStatus), value = withinLegal(raw, limit, settingRaw(key, on)), cut = value !== raw;
     return { value, source: cut ? 'LEGAL' : own ? 'CONTRACT' : 'DEFAULT', contract: c ? c.contract : null, own, raw, ...(cut ? { legal: legalCode(raw, limit) } : {}) };
   }
   // Soát các mức sắp lưu, bắt đầu từ ngày from. Trái mức đang có hiệu lực thì chặn; chỉ trái mức sẽ có sau đó thì cho lưu kèm lời báo.
@@ -368,17 +371,21 @@ const RULES = (() => {
   const asnOf = code => SEED.asns.find(a => a.code === code), ownerOf = doc => doc.kind === 'STORE' ? doc.supplier : 'OWN';
   // Máy quét gửi lại: cùng mã và cùng nội dung thì trả kết quả cũ, cùng mã mà khác nội dung thì báo lỗi.
   // Bản ghi chờ trong máy quá thời gian kho còn nhớ mã thì không tự gửi, để không cộng hàng hai lần.
-  function replay({ scanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, on }) {
+  function replay({ scanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, on, response }) {
     if (!scanId) return null;
     if (scanAgeHours > settingOn('scanDedupHours', on)) return no('SCAN_TOO_OLD', { limit: settingOn('scanDedupHours', on) });
     if (!seenScanIds.includes(scanId)) return null;
-    return sameBody ? yes('REPLAYED') : no('SCAN_CONFLICT');
+    if (!sameBody) return no('SCAN_CONFLICT');
+    // Adapter máy chủ truyền response đã lưu; replay phải trả nguyên status/body lần đầu.
+    return response || yes('REPLAYED');
   }
   // IN-04, IN-05: một lần xác nhận nhận hàng
-  function receive({ asn = 'ASN-270112-001', sku, uom, qty, lot, expiry, damaged, photos = 0, serials, receivedBase = 0, intoLpn, scanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, jointSigned = true, exception, on }) {
+  function receive({ asn = 'ASN-270112-001', sku, uom, qty, lot, expiry, damaged, photos = 0, serials, receivedBase = 0, intoLpn, scanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, jointSigned = true, exception, on, role = 'RECEIVER', user, storedResponse }) {
+    const stop = deny('receive', { role, user, on });
+    if (stop) return no(stop);
     if (!jointSigned) return no('JOINT_CHECK_REQUIRED');
-    const again = replay({ scanId, seenScanIds, sameBody, scanAgeHours, on });
-    if (again) return again.ok ? { ...again, lpns: [] } : again;
+    const again = replay({ scanId, seenScanIds, sameBody, scanAgeHours, on, response: storedResponse });
+    if (again) return again;
     const doc = SEED.asns.find(a => a.code === asn);
     if (!doc) return no('ASN_NOT_FOUND');
     const joint = SEED.jointChecks.find(j => j.asn === asn);
@@ -451,7 +458,9 @@ const RULES = (() => {
   // IN-06
   // Trần 20 thùng là mức của kho: tỉ lệ ghi trong hợp đồng thì lấy đủ theo tỉ lệ, và luôn đủ mức tối thiểu của luật (floor)
   const sampleSize = (cases, pct = 5, { capped = true, floor = 0 } = {}) => { const by = p => Math.ceil(cases * p / 100), n = Math.max(2, by(pct)); return Math.min(cases, Math.max(capped ? Math.min(n, 20) : n, by(floor))); };
-  function qc({ sku, cases, sampled, failed, tempC, supplier, kind = 'BUY', receivedOn, on = SEED.today }) {
+  function qc({ sku, cases, sampled, failed, tempC, supplier, kind = 'BUY', receivedOn, on = SEED.today, role = 'QC', user }) {
+    const stop = deny('qc.record', { role, user, on });
+    if (stop) return no(stop);
     const it = item(sku);
     if (!it) return no('ITEM_UNKNOWN');
     if (!Number.isInteger(cases) || cases <= 0 || !Number.isInteger(sampled) || sampled < 0 || !Number.isInteger(failed) || failed < 0 || failed > sampled) return no('QTY_NOT_INTEGER');
@@ -740,6 +749,8 @@ const RULES = (() => {
   // Nhận một dòng (sku, base) hoặc nhiều dòng (items) trên cùng LPN
   const rows = p => p.items || [{ sku: p.sku, base: p.base }];
   function putaway(p) {
+    const stop = deny('putaway', { role: p.role || 'FORKLIFT', user: p.user, on: p.on });
+    if (stop) return no(stop);
     const { status, location, currentLpn, owner = 'OWN', on } = p, items = rows(p), l = SEED.locations.find(x => x.code === location);
     if (!l) return no('LOCATION_NOT_FOUND');
     if (status === 'PENDING_QC') return no('QC_PENDING');
@@ -768,7 +779,9 @@ const RULES = (() => {
   }
   // IN-09: chặn cả LPN còn Chờ cất (RECEIVED) sau khi duyệt tạm giữ mà chưa cất lại về ô lưu trữ
   // Hợp đồng cho chuyển thẳng (bước cất kệ là khi cần hoặc không dùng) thì pallet nằm ở khu chờ xuất (staged) cũng được chốt
-  function close({ status, lpns, openDiscrepancies, supplier, kind = 'STORE', on }) {
+  function close({ status, lpns, openDiscrepancies, supplier, kind = 'STORE', on, role = 'MANAGER', user }) {
+    const stop = deny('asn.close', { role, user, on });
+    if (stop) return no(stop);
     const b = [], direct = supplier && stepFor(supplier, kind, 'PUTAWAY', on) !== 'REQUIRED';
     if (status !== 'RECEIVED') b.push('ASN_NOT_RECEIVED');
     if (lpns.some(l => l.status === 'PENDING_QC')) b.push('QC_PENDING');

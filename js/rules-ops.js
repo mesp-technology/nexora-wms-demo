@@ -98,13 +98,13 @@ Object.assign(RULES, (() => {
   }
 
   // TR-02: kiểm quyền trước replay; kiểm lại tồn trong cùng transaction khi triển khai thật
-  function executeTransferScan({ code, scannedLpn, scannedTo, scannedSerials = [], qtyBase, role, user, clientScanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, on = SEED.today }) {
+  function executeTransferScan({ code, scannedLpn, scannedTo, scannedSerials = [], qtyBase, role, user, clientScanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, on = SEED.today, storedResponse }) {
     const stop = RULES.deny('tr.move', { role, user });
     if (stop) return no(stop);
     if (!clientScanId) return no('SCAN_ID_REQUIRED');
     const tr = transferOf(code);
     if (!tr) return no('TR_NOT_FOUND');
-    const again = RULES.replay({ scanId: clientScanId, seenScanIds, sameBody, scanAgeHours, on });
+    const again = RULES.replay({ scanId: clientScanId, seenScanIds, sameBody, scanAgeHours, on, response: storedResponse });
     if (again) return again.ok ? { ...again, duplicate: true } : again;
     if (tr.status === 'PENDING_APPROVAL') return no('TR_NEEDS_APPROVAL');
     if (['DONE', 'CANCELLED'].includes(tr.status)) return no('TR_ALREADY_DONE');
@@ -127,13 +127,13 @@ Object.assign(RULES, (() => {
   }
 
   // TR-02: hàng liên kho chỉ về tồn kho đích sau khi bên nhận quét xác nhận
-  function receiveTransfer({ code, scannedToWh, role, user, clientScanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, on = SEED.today }) {
+  function receiveTransfer({ code, scannedToWh, role, user, clientScanId, seenScanIds = [], sameBody = true, scanAgeHours = 0, on = SEED.today, storedResponse }) {
     const stop = RULES.deny('tr.move', { role, user });
     if (stop) return no(stop);
     if (!clientScanId) return no('SCAN_ID_REQUIRED');
     const tr = transferOf(code);
     if (!tr) return no('TR_NOT_FOUND');
-    const again = RULES.replay({ scanId: clientScanId, seenScanIds, sameBody, scanAgeHours, on });
+    const again = RULES.replay({ scanId: clientScanId, seenScanIds, sameBody, scanAgeHours, on, response: storedResponse });
     if (again) return again.ok ? { ...again, duplicate: true } : again;
     if (tr.type !== 'INTER_WH' || tr.status !== 'IN_TRANSIT') return no('TR_NOT_IN_TRANSIT');
     if (tr.toWh !== scannedToWh) return no('TR_WRONG_WAREHOUSE');

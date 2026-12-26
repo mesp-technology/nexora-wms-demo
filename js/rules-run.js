@@ -136,7 +136,11 @@ const RUN = (() => {
       const k = inside(s, () => RULES.packOrder({ owner: s.supplier, sku: s.sku, allocatedQty: o.allocated, pickedQty: picked, shortClosed: picked < o.allocated, palletsOut: pallets, on: s.today }));
       if (!k.ok) return k;
       if (picked > pallets * it.uoms.pallet) return no('RUN_PALLET_FEW');
-      const r = inside(s, () => RULES.handoverOutbound({ owner: s.supplier, orderNo: o.code, pickerSigned: !!pickerSigned, driverSigned: !!driverSigned, driverName: driver, vehiclePlate: plate, palletsOut: pallets, palletDates: [{ receivedOn: IN_ON, pallets }] }));
+      const signatureFiles = [
+        { id: 'SIG-RUN-PICK', status: 'SIGNED', signedBy: 'viet.pck', signedAt: `${s.today}T10:20:00+07:00` },
+        { id: 'SIG-RUN-DRIVER', status: 'SIGNED', signedBy: driver, signedAt: `${s.today}T10:21:00+07:00` }
+      ];
+      const r = inside(s, () => RULES.handoverOutbound({ owner: s.supplier, orderNo: o.code, pickerSignatureFileId: pickerSigned ? 'SIG-RUN-PICK' : null, driverSignatureFileId: driverSigned ? 'SIG-RUN-DRIVER' : null, signatureFiles, driverName: driver, vehiclePlate: plate, palletsOut: pallets, palletDates: [{ receivedOn: IN_ON, pallets }] }));
       if (!r.ok) return r;
       o.picks.forEach(p => { const l = s.lpns.find(x => x.code === p.lpn); l.onHand -= p.picked; if (!l.onHand) { l.out = s.today; l.location = null; } });
       s.events.push({ owner: s.supplier, fee: 'PALLET_OUT', on: s.today, receivedOn: IN_ON, qty: pallets, doc: o.code });

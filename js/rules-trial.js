@@ -132,7 +132,11 @@ const TRIAL = (() => {
     add('PACK', pack ? 'DONE' : 'SKIP', pack ? 'PACKED' : 'PACK_NOT_NEEDED', { orders: v.orders });
     w.order = { order: ORDER, owner: SUP, status: pack ? 'PACKED' : 'PICKING', lines: [{ sku: SKU, base: units }], allocations: picks, ...(pass ? { exception: PASS } : {}) };
     const work = { ORDER: v.orders, ITEM: units, PALLET: truck, TRIP: 1, KG: RULES.weight([{ sku: SKU, base: units }]), hour: v.hour };
-    const h = call(() => RULES.handoverOutbound({ owner: SUP, orderNo: ORDER, pickerSigned: true, driverSigned: true, driverName: 'Tài xế mẫu', vehiclePlate: '51C-000.01', palletsOut: truck, palletDates: [{ receivedOn: IN_ON, pallets: truck }], on: w.today, work, direct: direct && crossFee }));
+    const signatureFiles = [
+      { id: 'SIG-TRIAL-PICK', status: 'SIGNED', signedBy: 'viet.pck', signedAt: `${w.today}T10:20:00+07:00` },
+      { id: 'SIG-TRIAL-DRIVER', status: 'SIGNED', signedBy: 'Tài xế mẫu', signedAt: `${w.today}T10:21:00+07:00` }
+    ];
+    const h = call(() => RULES.handoverOutbound({ owner: SUP, orderNo: ORDER, pickerSignatureFileId: 'SIG-TRIAL-PICK', driverSignatureFileId: 'SIG-TRIAL-DRIVER', signatureFiles, driverName: 'Tài xế mẫu', vehiclePlate: '51C-000.01', palletsOut: truck, palletDates: [{ receivedOn: IN_ON, pallets: truck }], on: w.today, work, direct: direct && crossFee }));
     if (!h.ok) return stop('HANDOVER', h);
     if (!crossed && !crossFee) w.events.push({ owner: SUP, fee: 'PALLET_OUT', on: w.today, receivedOn: IN_ON, qty: truck, doc: ORDER });
     (h.billable.extra || []).forEach(l => w.events.push({ owner: SUP, fee: l.code, on: w.today, qty: l.qty, doc: ORDER }));

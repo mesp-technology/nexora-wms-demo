@@ -119,13 +119,13 @@ Object.assign(RULES, (() => {
   }
 
   // OU-03: quét lấy hàng tại kệ (kiểm đúng chủ, LPN, lô, trạng thái Khả dụng, hạn dùng, thu hồi và serial)
-  function pickScan({ owner, expectedLpn, scannedLpn, sku, lot, allocatedQty, qty, serials, shortReason, scanId, seenScanIds = [], sameBody, scanAgeHours, recalledLots = [], recalls = SEED.recalls, on = SEED.today, role = 'PICKER', user, managerPresent = false, debts = SEED.receivables, exception, orderNo }) {
+  function pickScan({ owner, expectedLpn, scannedLpn, sku, lot, allocatedQty, qty, serials, shortReason, scanId, seenScanIds = [], sameBody, scanAgeHours, recalledLots = [], recalls = SEED.recalls, on = SEED.today, role = 'PICKER', user, managerPresent = false, debts = SEED.receivables, exception, orderNo, storedResponse }) {
     const stop = RULES.deny('pick', { role, user, managerPresent, on });
     if (stop) return no(stop);
     const held = debtHold({ owner, on, debts, exception, order: orderNo, lines: [{ sku, qty }] });
     if (held) return held;
-    const again = RULES.replay({ scanId, seenScanIds, sameBody, scanAgeHours, on });
-    if (again) return again.ok ? { ...again, picked: 0 } : again;
+    const again = RULES.replay({ scanId, seenScanIds, sameBody, scanAgeHours, on, response: storedResponse });
+    if (again) return again;
     const it = RULES.item(sku);
     if (it.lot && !lot) return no('LOT_REQUIRED');
     const row = SEED.inventory.find(r => r.lpn === scannedLpn && r.sku === sku && (lot === undefined || r.lot === lot));
@@ -237,7 +237,7 @@ Object.assign(RULES, (() => {
 
   // OU-05: bàn giao vận chuyển & chốt xuất — đủ hai chữ ký mới được trừ tồn và xuất biên bản/tính phí xuất
   // Đơn lấy từ nhiều ngày nhập khác nhau -> tính PALLET_OUT theo từng pallet/ngày nhập rồi cộng lại
-  function handoverOutbound({ owner, pickerSigned, driverSigned, driverName, vehiclePlate, palletsOut, receivedOn, palletDates, orderNo, order, on = SEED.today, locked = false, role = 'PICKER', managerPresent = false, debts = SEED.receivables, exception, shipped, work, direct = false } = {}) {
+  function handoverOutbound({ owner, driverName, vehiclePlate, palletsOut, receivedOn, palletDates, orderNo, order, on = SEED.today, locked = false, role = 'PICKER', managerPresent = false, debts = SEED.receivables, exception, shipped, work, direct = false, pickerSignatureFileId, driverSignatureFileId, signatureFiles = [] } = {}) {
     const stop = RULES.deny('handover', { role, managerPresent, on });
     if (stop) return no(stop);
     if (locked) return no('RECORD_LOCKED');
@@ -250,7 +250,8 @@ Object.assign(RULES, (() => {
     const pallets = hasDates ? total : (palletsOut ?? 1);
     if (!Number.isInteger(pallets) || pallets < 0) return no('QTY_NOT_INTEGER');
     if (!driverName?.trim() || !vehiclePlate?.trim()) return no('TRANSPORT_INFO_REQUIRED');
-    if (!pickerSigned || !driverSigned) return no('SIGNATURE_MISSING');
+    const hasSignature = fileId => !!fileId && signatureFiles.some(f => f.id === fileId && f.status === 'SIGNED' && f.signedBy && f.signedAt);
+    if (!hasSignature(pickerSignatureFileId) || !hasSignature(driverSignatureFileId)) return no('SIGNATURE_MISSING');
     if (owner !== 'OWN' && !SEED.suppliers.some(s => s.code === owner)) return no('OWNER_UNKNOWN');
     if (owner !== 'OWN' && !RULES.latestContract(owner, on, 'STORE')) return no('CONTRACT_MISSING');
     const orderRow = order || (orderNo && SEED.outboundOrders.find(x => x.order === orderNo)), picked = orderRow ? (orderRow.allocations || []).map(a => ({ sku: a.sku, qty: a.picked || 0 })) : [];

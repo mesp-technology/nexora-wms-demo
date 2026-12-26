@@ -32,7 +32,7 @@ Object.assign(RULES, (() => {
   }
 
   const planApproval = plan => {
-    const raw = plan?.approval || plan?.extensionApproval || plan?.managerApproval || (plan?.approvedBy || plan?.extensionApprovedBy ? { by: plan.approvedBy || plan.extensionApprovedBy, managerPresent: plan.managerPresent, on: plan.approvedOn || plan.approvalOn } : null);
+    const raw = plan?.approval;
     return typeof raw === 'string' ? { by: raw } : raw;
   };
   function checkPlanApproval(c, plan, on) {
@@ -93,7 +93,7 @@ Object.assign(RULES, (() => {
   }
 
   // Chủ hàng hẹn ngày tới lấy. Vượt hạn chờ/hạn trả lời chỉ được khi hợp đồng cho phép và Quản lý kho duyệt.
-  function recordPickupPlan({ contract, pickupOn, doc, on = SEED.today, notice, palletsLeft, role, user, stays, approval, extensionApproval, managerApproval, approvedBy, extensionApprovedBy, approvalOn, managerPresent, createdBy }) {
+  function recordPickupPlan({ contract, pickupOn, doc, on = SEED.today, notice, palletsLeft, role, user, stays, extensionApprovalId, approvalRecords = [] }) {
     const stop = RULES.deny('leftover.handle', { role, user, on });
     if (stop) return no(stop);
     const c = contractOf(contract), s = leftoverState({ contract, on, palletsLeft, notice, stays });
@@ -105,7 +105,9 @@ Object.assign(RULES, (() => {
     if (notice && !decideFrom) return no('LEFT_NOTICE_DATE_INVALID', { from: mode(c, 'leftoverNoticeFrom') });
     const last = decideFrom ? minDay(waitLast, decideFrom) : waitLast;
     if (!validDay(pickupOn) || pickupOn < on) return no('LEFT_PLAN_INVALID', { last });
-    const plan = { on: pickupOn, doc, createdOn: on, createdBy: createdBy || user, approval: approval || extensionApproval || managerApproval || (approvedBy || extensionApprovedBy ? { by: approvedBy || extensionApprovedBy, managerPresent, on: approvalOn || on } : null) };
+    const linkedApproval = extensionApprovalId ? approvalRecords.find(a => a.id === extensionApprovalId) : null;
+    if (extensionApprovalId && !linkedApproval) return no('APPROVAL_NOT_FOUND');
+    const plan = { on: pickupOn, doc, createdOn: on, createdBy: user, approval: linkedApproval };
     if (pickupOn > last) {
       if (mode(c, 'leftoverPickupMode') !== 'EXTEND_WITH_APPROVAL') return no('LEFT_PLAN_INVALID', { last, ...(decideFrom ? { decideFrom } : {}) });
       const approved = checkPlanApproval(c, plan, on);
@@ -117,7 +119,7 @@ Object.assign(RULES, (() => {
 
   // Bán hàng để trừ nợ: phải đủ hồ sơ, hai người duyệt và một LPN đã kiểm đếm, còn khả dụng.
   const DOCS = ['count', 'valuation', 'saleNotice'], NEED = ['leftover.approve', 'leftover.debt'];
-  function settleLeftover({ contract, on = SEED.today, notice, plan, palletsLeft, debts = SEED.receivables, cost = 0, sell, docs = {}, approvals = [], inventory = SEED.inventory, countedLpns, stays }) {
+  function settleLeftover({ contract, on = SEED.today, notice, plan, palletsLeft, debts = SEED.receivables, cost = 0, sell, docs = {}, approvalIds = [], approvalRecords = [], inventory = SEED.inventory, countedLpns, stays }) {
     const c = contractOf(contract), s = leftoverState({ contract, on, palletsLeft, notice, plan, stays });
     if (!s.ok) return s;
     if (s.code !== 'LEFT_DECIDE') return no('LEFT_NOT_YET', { state: s.code, ...(s.decideFrom ? { decideFrom: s.decideFrom } : {}) });
@@ -147,7 +149,14 @@ Object.assign(RULES, (() => {
     const available = Math.max(0, row.onHand - (row.allocated || 0) - (row.blocked || 0));
     if (sell.qty > available) return no('LEFT_QTY_INVALID', { inStock: available, lpn: row.lpn, lot: row.lot });
     if (mode(c, 'leftoverSaleMode') === 'FULL_ONLY' && proceeds < due) return no('LEFT_UNDER_SOLD', { requiredQty: enough, shortfall: due - proceeds, proceeds, due });
-    for (const a of approvals) { const bad = RULES.deny(a.key, { user: a.by, on, managerPresent: a.managerPresent }); if (bad) return no(bad); }
+    const approvals = approvalIds.map(id => approvalRecords.find(a => a.id === id));
+    if (approvals.some(a => !a)) return no('APPROVAL_NOT_FOUND');
+    for (const a of approvals) {
+      const approvedOn = a.approvedAt || a.on;
+      if ((a.status || a.decision) !== 'APPROVED' || !approvedOn || approvedOn > on) return no('LEFT_APPROVAL_MISSING', { approvalId: a.id });
+      const bad = RULES.deny(a.key, { user: a.by, on, managerPresent: a.managerPresent });
+      if (bad) return no(bad);
+    }
     if (new Set(approvals.map(a => a.by)).size !== approvals.length) return no('SOD_VIOLATION');
     const wait = NEED.filter(k => !approvals.some(a => a.key === k));
     if (wait.length) return no('LEFT_APPROVAL_MISSING', { need: wait });

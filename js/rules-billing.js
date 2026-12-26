@@ -10,6 +10,8 @@ Object.assign(RULES, (() => {
   const billOf = code => typeof code === 'object' && code ? code : SEED.bills.find(b => b.code === code);
   // Snapshot chỉ gồm dữ liệu JSON và được tách khỏi mọi tham chiếu tới sổ/kết quả tính trước đó.
   const jsonCopy = value => JSON.parse(JSON.stringify(value));
+  // Tên trường ổn định cho API/snapshot; `id` chỉ là tên nội bộ lúc đang tính.
+  const snapshotLine = ({ id, ...line }) => ({ bill_line_id: id, ...line });
 
   // Kỳ chứa ngày `on`. Ngày chốt 0 là cuối tháng. prevTo: ngày cuối của kỳ trước, để kỳ chuyển tiếp nối liền khi hợp đồng đổi ngày chốt.
   function billPeriod({ supplier, on = SEED.today, prevTo }) {
@@ -184,7 +186,7 @@ Object.assign(RULES, (() => {
     return yes('STATEMENT_DISPUTED', { agreed: now.total - held, held, disputes: disputes.map(d => ({ ...d })) });
   }
   // BI-04: thống nhất lại số lượng của một dòng. Kế toán đề nghị, Kế toán trưởng duyệt.
-  function settleDispute({ bill, lineId, qty, reason, doc, user, approvedBy, on = SEED.today, events = SEED.feeEvents }) {
+  function settleDispute({ bill, lineId, qty, reason, doc, user, approvalId, approvals = [], on = SEED.today, events = SEED.feeEvents }) {
     const stop = RULES.deny('bill.reconcile', { user, on });
     if (stop) return no(stop);
     const b = billOf(bill);
@@ -195,7 +197,11 @@ Object.assign(RULES, (() => {
     if (!l || !disputesOf(b).some(d => d.lineId === l.id) || derivedFee(l) || !validQty(l, qty)) return no('DISPUTE_LINE_INVALID');
     if (!reason?.trim()) return no('REASON_REQUIRED');
     if (!doc?.trim()) return no('ADJUST_DOC_REQUIRED');
-    if (!approvedBy || approvedBy === user || RULES.deny('bill.settle', { user: approvedBy, on })) return no('SETTLE_APPROVAL_REQUIRED');
+    const approvalRecord = approvals.find(a => a.id === approvalId);
+    if (!approvalId || !approvalRecord) return no('APPROVAL_NOT_FOUND');
+    const approver = approvalRecord.by;
+    if (approvalRecord.status !== 'APPROVED' || !approvalRecord.approvedAt || approvalRecord.approvedAt > on) return no('SETTLE_APPROVAL_REQUIRED');
+    if (!approver || approver === user || RULES.deny('bill.settle', { user: approver, on })) return no('SETTLE_APPROVAL_REQUIRED');
     // Chạy lại cả bảng với số đã thống nhất: đúng tỷ lệ ngày và tự tính lại dòng bù phí tối thiểu.
     const settlements = { ...(b.settlements || {}), [lineId]: qty }, settled = billAmount({ bill, events, qtyOverrides: settlements });
     const remainingDisputes = disputesOf(b).filter(d => !Object.hasOwn(settlements, d.lineId)).map(d => d.lineId);
@@ -221,8 +227,9 @@ Object.assign(RULES, (() => {
     }
     if (!['CONFIRMED', 'DISPUTED'].includes(b.status) && !auto) return no('BILL_NOT_CONFIRMED');
     const dueOn = addDays(on, setting(b.supplier, 'paymentDays', now.to));
-    const carriedLines = now.lines.filter(l => unresolved.some(d => d.lineId === l.id));
-    const closedSnapshot = jsonCopy({ from: now.from, to: now.to, dueOn, lines: now.lines.filter(l => !unresolved.some(d => d.lineId === l.id)), total: now.total - held, carriedLines, carriedTotal: held });
+    const carriedLines = now.lines.filter(l => unresolved.some(d => d.lineId === l.id)).map(snapshotLine);
+    const closedLines = now.lines.filter(l => !unresolved.some(d => d.lineId === l.id)).map(snapshotLine);
+    const closedSnapshot = jsonCopy({ from: now.from, to: now.to, dueOn, lines: closedLines, total: now.total - held, carriedLines, carriedTotal: held });
     return yes('BILL_CLOSED', { total: closedSnapshot.total, ...(held ? { carried: held } : {}), closedSnapshot, dueOn, file: `${b.code}.xlsx` });
   }
   // BI-05: file Excel cho kế toán, một dòng mỗi loại phí. Dòng 0 đồng vẫn in để chủ hàng thấy đã gồm trong trọn gói.

@@ -78,8 +78,8 @@ Object.assign(RULES, (() => {
     return yes('OK', { perms, start, end });
   }
   // Một người có được làm việc này vào ngày đó không, và nhờ đâu mà được
-  function canDo({ user, perm, on = SEED.today, managerPresent = false, createdBy }) {
-    const stop = RULES.deny(perm, { user, managerPresent, on });
+  function canDo({ user, perm, on = SEED.today, managerPresent = false, createdBy, warehouse }) {
+    const stop = RULES.deny(perm, { user, managerPresent, on, warehouse });
     if (stop) return no(stop);
     if (RULES.permOf(perm).type === 'APPROVE' && createdBy === user) return no('SOD_VIOLATION');
     return yes('OK', { via: RULES.permOf(perm).roles.some(r => RULES.rolesOf(user).includes(r)) ? 'ROLE' : 'DELEGATION' });
@@ -138,10 +138,19 @@ Object.assign(RULES, (() => {
     return yes('OK', { home: d.home[u.role], modules: SEED.modules.map(m => m.id).filter(m => roles.some(r => seesModule(r, m, enabled))), money: d.money });
   }
   // Bộ phận không được thấy tiền thì máy chủ bỏ hẳn các trường giá và số tiền khỏi kết quả, không chỉ ẩn trên màn hình
-  const MONEY = ['rate', 'amount', 'price', 'contractPrice', 'pay', 'value', 'total', 'unit_price', 'loss', 'compensation', 'diffValue'];
   // Có user thì xét bộ phận của người đó, chỉ có role thì xét bộ phận được cấp vai trò đó
   const seesMoney = ({ user, role }) => !!(user ? deptOf(userOf(user)?.dept) : SEED.departments.find(d => d.roles.includes(role)))?.money;
-  const strip = o => Array.isArray(o) ? o.map(strip) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => !MONEY.includes(k)).map(([k, v]) => [k, strip(v)])) : o;
-  const viewAs = ({ user, data }) => userOf(user) ? yes('OK', { data: seesMoney({ user }) ? data : strip(data) }) : no('USER_UNKNOWN');
+  // Response schema là nguồn duy nhất: trường không được khai báo hoặc có money=true đều không trả cho người không được xem tiền.
+  const visible = (data, schema) => {
+    if (Array.isArray(data)) return data.map(x => visible(x, schema?.items || schema));
+    if (!data || typeof data !== 'object') return data;
+    const fields = schema?.fields || {};
+    return Object.fromEntries(Object.entries(data).filter(([k]) => fields[k] && !fields[k].money).map(([k, v]) => [k, visible(v, fields[k])]));
+  };
+  const viewAs = ({ user, data, schema }) => {
+    if (!userOf(user)) return no('USER_UNKNOWN');
+    if (seesMoney({ user })) return yes('OK', { data });
+    return schema?.fields ? yes('OK', { data: visible(data, schema) }) : no('MONEY_SCHEMA_REQUIRED');
+  };
   return { assignUser, lockUser, setDepartment, landing, seesMoney, viewAs, settingImpact, setWarehouseSetting, readSetting, effective, setModule, menuFor, setPermission, delegate, canDo };
 })());

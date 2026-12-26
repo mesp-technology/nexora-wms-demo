@@ -3,7 +3,7 @@ Object.assign(RULES, (() => {
   const no = (code, more) => ({ ok: false, code, ...more });
   const yes = (code, more) => ({ ok: true, code, ...more });
   const reportGuard = ({ role, user, warehouse = 'HCM1' }) => {
-    const stop = RULES.deny('rp.view', { role, user });
+    const stop = RULES.deny('rp.view', { role, user, warehouse });
     if (stop) return stop;
     return SEED.warehouses.some(w => w.code === warehouse) ? null : 'WAREHOUSE_UNKNOWN';
   };
@@ -49,8 +49,8 @@ Object.assign(RULES, (() => {
     const stop = RULES.deny('ig.manage', { role, user });
     if (stop) return no(stop);
     const templates = {
-      PO_IMPORT: ['po', 'orderedOn', 'supplier', 'sku', 'uom', 'qty', 'price'],
-      ORDER_IMPORT: ['order', 'owner', 'customer', 'shipBy', 'sku', 'uom', 'qty'],
+      PO_IMPORT: ['po', 'ordered_on', 'supplier', 'sku', 'uom', 'qty', 'price'],
+      ORDER_IMPORT: ['order', 'owner', 'customer', 'ship_by', 'sku', 'uom', 'qty'],
       SKU_IMPORT: ['sku', 'name', 'base', 'uom', 'factor', 'lot', 'expiry', 'serial', 'temp', 'group'],
       GRN_EXPORT: RULES.settingOn('excelColumns', on),
       BILL_EXPORT: ['bill', 'owner', 'period', 'fee', 'qty', 'rate', 'amount', 'status']

@@ -31,10 +31,10 @@
     if (s.stories.flatMap(u => u.ac).length > 15) { add(`${s.id}, quy tắc`, s.name, s.one, `<div class="two-col">${V.rules(s)}</div>`); add(`${s.id}, nhu cầu người dùng`, s.name, s.one, `<div class="two-col">${V.stories(s)}</div>`); }
     else add(`${s.id}, nghiệp vụ`, s.name, s.one, biz);
     if (ts.length > 6 || s.api.length >= 3 || ['IN-09', 'TR-03'].includes(s.id)) {
-      const n = Math.ceil(ts.length / (ts.some(t => t.input.lines) ? 5 : s.id === 'CT-09' ? 4 : 12)), per = Math.ceil(ts.length / n);
+      const n = Math.ceil(ts.length / (ts.some(t => t.input.lines) ? 5 : s.id === 'CT-09' ? 3 : s.id === 'OU-06' ? 6 : 12)), per = Math.ceil(ts.length / n);
       for (let k = 0; k < n; k++) add(`${s.id}, ca kiểm${n > 1 ? ` ${k + 1}/${n}` : ''}`, s.name, `${ts.length} ca kiểm.`, V.tests(ts.slice(k * per, (k + 1) * per), false));
-      if (s.api.length < 4 && s.api.flatMap(a => (a[4] || '').split(' ')).length < 17 && !['OU-06', 'BI-05'].includes(s.id)) add(`${s.id}, đặc tả kỹ thuật`, s.name, 'Trường dữ liệu và API đề xuất.', dev);
-      else if (s.id === 'OU-06') {
+      if (s.api.length < 4 && s.api.flatMap(a => (a[4] || '').split(' ')).length < 17 && !['OU-06', 'CT-09', 'BI-05'].includes(s.id)) add(`${s.id}, đặc tả kỹ thuật`, s.name, 'Trường dữ liệu và API đề xuất.', dev);
+      else if (['OU-06', 'CT-09'].includes(s.id)) {
         const total = s.api.length + 1;
         add(`${s.id}, đặc tả kỹ thuật 1/${total}`, s.name, 'Trường dữ liệu.', h2('Trường dữ liệu', V.fields(s)));
         s.api.forEach((a, k) => add(`${s.id}, đặc tả kỹ thuật ${k + 2}/${total}`, s.name, `API đề xuất ${k + 1}/${s.api.length}.`, V.api(s, false, [a])));
