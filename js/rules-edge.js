@@ -146,7 +146,7 @@ Object.assign(RULES, (() => {
     if (b.supplier !== p.owner) return no('PT_TENANT_FORBIDDEN');
     if (!['SENT', 'DISPUTED', 'CONFIRMED', 'CLOSED'].includes(b.status)) return no('PT_BILL_NOT_PUBLISHED');
     const r = RULES.billAmount({ bill: billCode });
-    return yes('OK', { billCode, owner: p.owner, status: b.status, from: r.from, to: r.to, lines: r.lines, total: r.total });
+    return yes('OK', { billCode, owner: p.owner, status: b.status, from: r.from, to: r.to, lines: r.lines, total: r.total, ...(r.carriedLines?.length ? { carriedLines: r.carriedLines, carriedTotal: r.carriedTotal } : {}) });
   }
 
   return { expiryAlerts, stockSummary, countAccuracy, excelTemplate, downloadExcelLog, listExcelExports, portalStock, portalRequest, portalConsent, portalBill };

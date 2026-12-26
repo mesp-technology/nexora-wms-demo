@@ -53,8 +53,10 @@ const RULES_IN = {
   '56': { t: 'Hàng kỵ nhau không nằm chung pallet hoặc ô liền kề', d: 'Mỗi SKU thuộc một nhóm hàng ở MD-01. Quản lý kho khai báo cặp nhóm kỵ nhau; mẫu này chặn Thực phẩm cạnh Hóa phẩm gia dụng. Hai ô liền kề là hai ô sát nhau trên cùng dãy, cùng tầng. Nước giặt An Khê đã được dời từ A-01-1-02 sang dãy D-01 để tách khỏi sữa và gạo.' }
 };
 const DECISIONS_OPEN = [
+  { id: 'Q85', on: '26/12/2026', t: 'Phí tối thiểu khi chốt một phần', now: 'Nên là lựa chọn hợp đồng: giữ mức tối thiểu trên tổng gồm phần chuyển kỳ, hoặc chỉ tính trên phần đã chốt. Cần ghi rõ cách bù nếu phần chuyển kỳ sau đó về 0.', impact: 'Ảnh hưởng BI-05, kỳ sau, Excel và số tiền chủ hàng thấy.', who: 'Kế toán trưởng + Pháp lý' }
 ];
 const DECISIONS_DONE = [
+  { id: 'Q84', on: '26/12/2026', t: 'Các tình huống còn treo phải cứng nhắc hay linh hoạt', then: 'Linh hoạt ở chính sách theo hợp đồng: mốc tính hạn, bán đủ hay từng phần, gia hạn ngày hẹn, gộp pallet, cấp ngày miễn và miễn khi kho chậm. Mặc định an toàn; chứng cứ, quyền duyệt và số liệu đã chốt không tùy ý.' },
   { id: 'Q83', on: '26/12/2026', t: 'Hàng khách trả nhập lại kho tính tiền lưu kho từ ngày nào', then: 'Hợp đồng chọn một trong ba cách. Không ghi thì tính từ ngày nhập lại, như hàng mới nhập. Đặt lên pallet đang có thì không thêm tiền. Thêm vào RT-03 và CT-05.' },
   { id: 'Q82', on: '26/12/2026', t: 'Đối tác hết hợp đồng, không lấy hàng, không trả tiền', then: 'Chờ 30 ngày, gửi thông báo, chờ trả lời 45 ngày; cả hai sửa được theo hợp đồng. Mặc định kho tiếp tục giữ và tính phí. Chỉ bán để trừ nợ khi hợp đồng cho phép và đủ hồ sơ. Thêm màn hình CT-09.' },
   { id: 'Q81', on: '26/12/2026', t: 'Một xe chở nhiều đơn thì ký thế nào', then: 'Ký một biên bản cho cả chuyến, kèm bảng kê. Chủ hàng muốn ký riêng thì ghi trong hợp đồng. Đơn có vấn đề để lại kho, xe vẫn đi. Thêm màn hình OU-06.' },

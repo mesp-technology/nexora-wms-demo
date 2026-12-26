@@ -1,7 +1,7 @@
 // Dựng các trang A4 ngang từ cùng nội dung với bản web
 {
   const pages = [];
-  const add = (sec, t, d, body) => pages.push(`<section class="page"><header class="hd"><div><small>${sec}</small><h1>${t}</h1><p>${d}</p></div>${SYM('#DAB660')}</header><div class="bd"><div class="in">${body}</div></div>`);
+  const add = (sec, t, d, body) => { if (!body || !String(body).trim()) return; pages.push(`<section class="page"><header class="hd"><div><small>${sec}</small><h1>${t}</h1><p>${d}</p></div>${SYM('#DAB660')}</header><div class="bd"><div class="in">${body}</div></div>`); };
   const h2 = (t, b) => `<h2>${t}</h2>${b}`;
   pages.push(`<section class="page cover"><div class="hero"><div class="ht">${SYM('#DAB660')}<h1>Catalog nghiệp vụ<br>NexoraWMS</h1><p>Quy tắc, giao diện, nhu cầu người dùng, ca kiểm và đặc tả API của hệ thống quản lý kho. Bản này có đủ 14 module, từ dữ liệu gốc đến cổng chủ hàng.</p></div>${V.rack()}</div>`);
   add('Nền chung', 'Cách đọc catalog', 'Mỗi màn hình mở đầu bằng giao diện mẫu, sau đó là quy tắc nghiệp vụ, nhu cầu người dùng, ca kiểm và đặc tả kỹ thuật cho đội phát triển. Người không làm kỹ thuật vẫn đọc được phần nghiệp vụ và nhu cầu người dùng.', h2('Mỗi nhóm đọc phần nào', V.teams()) + h2('Tám bước của một phiếu nhập', V.flow()) + `<p class="cap">Tên công ty, người dùng, mã hàng và số liệu đều là dữ liệu mẫu, lấy ngày 12/01/2027 làm ngày vận hành.</p>`);
@@ -30,7 +30,19 @@
     if (!ts.length) { add(`${s.id}, nghiệp vụ và đặc tả kỹ thuật`, s.name, s.one, biz + '<br>' + dev); continue; }
     if (s.stories.flatMap(u => u.ac).length > 15) { add(`${s.id}, quy tắc`, s.name, s.one, `<div class="two-col">${V.rules(s)}</div>`); add(`${s.id}, nhu cầu người dùng`, s.name, s.one, `<div class="two-col">${V.stories(s)}</div>`); }
     else add(`${s.id}, nghiệp vụ`, s.name, s.one, biz);
-    if (ts.length > 6 || s.api.length >= 3 || ['IN-09', 'TR-03'].includes(s.id)) { const n = Math.ceil(ts.length / (ts.some(t => t.input.lines) ? 5 : 12)), per = Math.ceil(ts.length / n); for (let k = 0; k < n; k++) add(`${s.id}, ca kiểm${n > 1 ? ` ${k + 1}/${n}` : ''}`, s.name, `${ts.length} ca kiểm.`, V.tests(ts.slice(k * per, (k + 1) * per), false)); if (s.api.length < 4 && s.api.flatMap(a => (a[4] || '').split(' ')).length < 17) add(`${s.id}, đặc tả kỹ thuật`, s.name, 'Trường dữ liệu và API đề xuất.', dev); else { add(`${s.id}, đặc tả kỹ thuật 1/2`, s.name, 'Trường dữ liệu và API đề xuất.', `<div class="duo"><div>${h2('Trường dữ liệu', V.fields(s))}</div><div>${h2('API đề xuất', V.api(s, false, s.api.slice(0, 2)))}</div></div>`); add(`${s.id}, đặc tả kỹ thuật 2/2`, s.name, 'API đề xuất, phần còn lại.', V.api(s, false, s.api.slice(2))); } }
+    if (ts.length > 6 || s.api.length >= 3 || ['IN-09', 'TR-03'].includes(s.id)) {
+      const n = Math.ceil(ts.length / (ts.some(t => t.input.lines) ? 5 : s.id === 'CT-09' ? 4 : 12)), per = Math.ceil(ts.length / n);
+      for (let k = 0; k < n; k++) add(`${s.id}, ca kiểm${n > 1 ? ` ${k + 1}/${n}` : ''}`, s.name, `${ts.length} ca kiểm.`, V.tests(ts.slice(k * per, (k + 1) * per), false));
+      if (s.api.length < 4 && s.api.flatMap(a => (a[4] || '').split(' ')).length < 17 && !['OU-06', 'BI-05'].includes(s.id)) add(`${s.id}, đặc tả kỹ thuật`, s.name, 'Trường dữ liệu và API đề xuất.', dev);
+      else if (s.id === 'OU-06') {
+        const total = s.api.length + 1;
+        add(`${s.id}, đặc tả kỹ thuật 1/${total}`, s.name, 'Trường dữ liệu.', h2('Trường dữ liệu', V.fields(s)));
+        s.api.forEach((a, k) => add(`${s.id}, đặc tả kỹ thuật ${k + 2}/${total}`, s.name, `API đề xuất ${k + 1}/${s.api.length}.`, V.api(s, false, [a])));
+      } else {
+        add(`${s.id}, đặc tả kỹ thuật${s.api.length > 2 ? ' 1/2' : ''}`, s.name, 'Trường dữ liệu và API đề xuất.', `<div class="duo"><div>${h2('Trường dữ liệu', V.fields(s))}</div><div>${h2('API đề xuất', V.api(s, false, s.api.slice(0, 2)))}</div></div>`);
+        if (s.api.length > 2) add(`${s.id}, đặc tả kỹ thuật 2/2`, s.name, 'API đề xuất, phần còn lại.', V.api(s, false, s.api.slice(2)));
+      }
+    }
     else add(`${s.id}, ca kiểm và đặc tả kỹ thuật`, s.name, `${ts.length} ca kiểm, trường dữ liệu và API đề xuất.`, V.tests(ts, false) + '<br>' + dev);
   }
   [TABLES.slice(0, 9), TABLES.slice(9, 18), TABLES.slice(18, 26), TABLES.slice(26, 33), TABLES.slice(33, 40), TABLES.slice(40, 45), TABLES.slice(45, 51), TABLES.slice(51, 60), TABLES.slice(60, 67), TABLES.slice(67)].forEach((t, k) => add('Dữ liệu', `Mô hình dữ liệu ${k + 1}/10`, TABLES.length + ' bảng của cả 14 module. Tên bảng và kiểu dữ liệu là đề xuất.', V.tables(t)));

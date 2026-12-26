@@ -9,7 +9,7 @@ const eve = s => new Date(Date.parse(s) - 864e5).toISOString().slice(0, 10);
 const CT05_GROUPS = [['IN', 'Nhập kho'], ['IV', 'Tồn kho'], ['OU', 'Xuất kho'], ['BI', 'Tính phí'], ['CT', 'Hợp đồng']];
 Object.assign(MOCK, {
   'CT-01': st => {
-    const code = c => RULES.contractState({ contract: c.contract }).code, all = st === 'rong' ? [] : SEED.contracts, none = c => code(c) === 'CONTRACT_EXPIRED' && !RULES.termOn(c.supplier, SEED.today, c.kind);
+    const code = c => RULES.contractState({ contract: c.contract }).code, all = st === 'rong' ? [] : SEED.contracts.filter(c => c.supplier !== 'NCC-008'), none = c => code(c) === 'CONTRACT_EXPIRED' && !RULES.termOn(c.supplier, SEED.today, c.kind);
     const list = all.filter(c => st === 'saphet' ? code(c) === 'CONTRACT_EXPIRING' : st === 'hethan' ? none(c) : st === 'gui' ? c.kind === 'STORE' : st === 'mua' ? c.kind === 'BUY' : true);
     const next = c => all.some(x => x.supplier === c.supplier && x.kind === c.kind && x.status === 'DRAFT'), todo = c => ({ CONTRACT_DRAFT: 'Đính kèm bản đã ký', CONTRACT_EXPIRING: next(c) ? 'Đã có bản nối tiếp, chờ ký' : 'Soạn bản nối tiếp', CONTRACT_EXPIRED: c.palletsLeft ? `Còn ${c.palletsLeft} pallet chờ xuất, hoặc ký hợp đồng mới` : next(c) ? 'Đã có bản mới, chờ ký' : 'Ký hợp đồng mới' })[code(c)] || '–';
     const tab = (n, l, on) => `<div class="${on ? 'on' : ''}"><b>${n}</b>${l}</div>`, cnt = s => all.filter(c => code(c) === s).length;

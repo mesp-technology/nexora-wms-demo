@@ -8,6 +8,8 @@ Object.assign(RULES, (() => {
   const contractAt = (supplier, on) => RULES.termOn(supplier, on, 'STORE') || RULES.latestContract(supplier, on);
   const setting = (supplier, key, on) => RULES.policyOf(contractAt(supplier, on), key, on).value;
   const billOf = code => typeof code === 'object' && code ? code : SEED.bills.find(b => b.code === code);
+  // Snapshot chỉ gồm dữ liệu JSON và được tách khỏi mọi tham chiếu tới sổ/kết quả tính trước đó.
+  const jsonCopy = value => JSON.parse(JSON.stringify(value));
 
   // Kỳ chứa ngày `on`. Ngày chốt 0 là cuối tháng. prevTo: ngày cuối của kỳ trước, để kỳ chuyển tiếp nối liền khi hợp đồng đổi ngày chốt.
   function billPeriod({ supplier, on = SEED.today, prevTo }) {
@@ -21,12 +23,15 @@ Object.assign(RULES, (() => {
 
   // Pallet có bị tính tiền lưu kho vào ngày d không
   function chargeable(stay, d, supplier) {
-    // priceOn: hàng trả nhập lại theo giá của lần nhập đầu. Ngày miễn phí cũng đếm từ lần đó nên không được miễn thêm.
-    const start = stay.priceOn || stay.in;
+    // freeOn chỉ đổi mốc ngày miễn; priceOn đổi ngày tra giá. Khoảng do kho xử lý chậm được miễn theo hợp đồng.
+    const start = stay.freeOn || stay.priceOn || stay.in;
     if (d < stay.in || d < addDays(start, setting(supplier, 'freeStorageDays', start))) return false;
+    if (stay.freeFrom && d >= stay.freeFrom && d <= stay.freeTo) return false;
     if (stay.faultFrom && d >= stay.faultFrom) return false;
     return !stay.out || d < stay.out || (d === stay.out && setting(supplier, 'storageDayMode', d) === 'BOTH');
   }
+  // Mức đầy tại ngày d. Khi gộp pallet, chỉ áp fill mới từ ngày gộp, không tính ngược về trước.
+  const fillAt = (stay, d) => (stay.fillHistory || []).reduce((fill, h) => h.from <= d ? h.fill : fill, stay.fill);
   // Số ngày tính tiền của một pallet trong một khoảng
   function storageDays({ supplier, stay, from, to }) {
     if (!isDate(from) || !isDate(to) || to < from) return no('PERIOD_INVALID');
@@ -61,7 +66,7 @@ Object.assign(RULES, (() => {
         const r = RULES.feeRateTerm({ supplier, receivedOn: s.priceOn || s.in, on: d, feeType: 'PALLET_DAY' });
         if (r.notCharged) continue;
         if (!r.ok) { if (!t.fees.M2_MONTH && !t.fees.MONTH_FLAT) lack('PALLET_DAY', d, r); continue; }
-        const k = `${r.contract}|${r.rate}`, g = groups.get(k) || { r, n: 0, fill: 0 }; g.n++; g.fill += s.fill; groups.set(k, g);
+        const k = `${r.contract}|${r.rate}`, g = groups.get(k) || { r, n: 0, fill: 0 }; g.n++; g.fill += fillAt(s, d); groups.set(k, g);
       }
       const byFill = RULES.policyOf(c, 'palletCountMode', d).value === 'BY_FILL';
       for (const g of groups.values()) add('PALLET_DAY', g.r.contract, g.r.rate, byFill ? Math.ceil(g.fill / 100) : g.n, g.r.pct !== 100 ? { pct: g.r.pct } : {});
@@ -87,10 +92,11 @@ Object.assign(RULES, (() => {
     const more = { from, to, until, lines, total: sum(), ...(paid.length && !offset ? { compSeparate: paid.reduce((a, c) => a + c.amount, 0) } : {}), ...(missing.length ? { missing } : {}) };
     return yes(missing.length ? 'BILL_HAS_MISSING' : 'OK', more);
   }
-  // Bảng phí đã lập trong dữ liệu mẫu, tính lại từ sổ
+  // Bảng chưa chốt tính từ sổ hiện tại. Bảng đã chốt đọc đúng snapshot, kể cả khi sổ hoặc hợp đồng đổi về sau.
   function billAmount({ bill, ...more }) {
     const b = billOf(bill);
     if (!b) return no('BILL_NOT_FOUND');
+    if (b.status === 'CLOSED' && b.closedSnapshot) return yes('OK', jsonCopy(b.closedSnapshot));
     const qtyOverrides = { ...(b.settlements || {}), ...(more.qtyOverrides || {}) };
     return buildBill({ supplier: b.supplier, ...pick(RULES.billPeriod({ supplier: b.supplier, on: b.period })), ...more, qtyOverrides });
   }
@@ -214,7 +220,10 @@ Object.assign(RULES, (() => {
       held = now.lines.filter(l => unresolved.some(d => d.lineId === l.id)).reduce((a, l) => a + l.amount, 0);
     }
     if (!['CONFIRMED', 'DISPUTED'].includes(b.status) && !auto) return no('BILL_NOT_CONFIRMED');
-    return yes('BILL_CLOSED', { total: now.total - held, ...(held ? { carried: held } : {}), dueOn: addDays(on, setting(b.supplier, 'paymentDays', now.to)), file: `${b.code}.xlsx` });
+    const dueOn = addDays(on, setting(b.supplier, 'paymentDays', now.to));
+    const carriedLines = now.lines.filter(l => unresolved.some(d => d.lineId === l.id));
+    const closedSnapshot = jsonCopy({ from: now.from, to: now.to, dueOn, lines: now.lines.filter(l => !unresolved.some(d => d.lineId === l.id)), total: now.total - held, carriedLines, carriedTotal: held });
+    return yes('BILL_CLOSED', { total: closedSnapshot.total, ...(held ? { carried: held } : {}), closedSnapshot, dueOn, file: `${b.code}.xlsx` });
   }
   // BI-05: file Excel cho kế toán, một dòng mỗi loại phí. Dòng 0 đồng vẫn in để chủ hàng thấy đã gồm trong trọn gói.
   function exportBill({ bill, role, user }) {
@@ -224,7 +233,7 @@ Object.assign(RULES, (() => {
     if (!b) return no('BILL_NOT_FOUND');
     if (!['CONFIRMED', 'CLOSED'].includes(b.status)) return no('BILL_NOT_CONFIRMED');
     const now = billAmount({ bill });
-    return yes('OK', { rows: now.lines.length, total: now.total });
+    return yes('OK', { rows: now.lines.length, total: now.total, ...(now.carriedLines?.length ? { carriedLines: now.carriedLines, carriedTotal: now.carriedTotal } : {}) });
   }
   return { addDays, billPeriod, storageDays, buildBill, billAmount, accrued, recordService, submitBill, adjustBill, reviewBill, statementState, recordAnswer, settleDispute, closeBill, exportBill };
 })());

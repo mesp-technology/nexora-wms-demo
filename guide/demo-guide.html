@@ -264,7 +264,7 @@
     <ul>
       <li>Quét đúng LPN/lô/serial đã phân bổ. Nếu thiếu tại kệ, ghi lý do; hệ thống báo lấy thiếu và tạo việc kiểm kê.</li>
       <li>Đối chiếu số lượng và nhiệt độ trước khi đóng kiện.</li>
-      <li>Chỉ đủ chữ ký kho và tài xế hệ thống mới trừ tồn và khóa chứng từ. Một xe nhiều đơn dùng <b>OU-06</b>: quét đủ kiện, ký một biên bản chuyến kèm bảng kê; đơn có vấn đề thì để lại kèm lý do, xe vẫn đi. Hợp đồng có thể yêu cầu biên bản riêng cho từng đơn.</li>
+      <li>Chỉ đủ chữ ký kho và tài xế hệ thống mới trừ tồn và khóa chứng từ. Một xe nhiều đơn dùng <b>OU-06</b>: quét đủ kiện, ký một biên bản chuyến kèm bảng kê; đơn có vấn đề thì để lại kèm lý do và bằng chứng đã dỡ xe, cất ở đâu, ai làm, lúc nào. Hợp đồng có thể yêu cầu biên bản riêng cho từng đơn.</li>
       <li>Hủy trước giao xe thì nhả phân bổ và quét hàng đã lấy về kệ, ghi MOVE chứ không cộng tồn như hàng trả. Đã giao xe thì xử lý qua module Hàng trả.</li>
     </ul>
     <h2>Chuyển ô, kiểm kê và hàng trả</h2>
@@ -342,7 +342,7 @@
     <table class="table"><thead><tr><th>Phần</th><th>Việc quản lý cần kiểm</th></tr></thead><tbody>
       <tr><td><code>CC-03 / CC-04</code></td><td>Duyệt lệch, chốt phiếu điều chỉnh và mở khóa ô. Kiểm kê sai làm lệch phí kỳ trước thì bảng phí cũ giữ nguyên. Hợp đồng (CT-05) quyết định ghi khoản chênh vào kỳ đang chạy, lập biên bản riêng hay không tính lại.</td></tr>
       <tr><td><code>TR-01</code></td><td>Duyệt lệnh chuyển giữa hai kho trước khi xuất; người tạo không tự duyệt.</td></tr>
-      <tr><td><code>RT-03</code></td><td>Chỉ phần đạt được nhập lại; hàng hết hạn không được bán tiếp. Phí nhận hàng trả thu lúc nào do hợp đồng ghi. Lưu kho mặc định tính từ ngày nhập lại; hợp đồng có thể chọn từ ngày nhận hàng trả hoặc giữ giá lần nhập đầu. Xếp lên pallet còn sẵn của chính chủ hàng thì không thêm phí.</td></tr>
+      <tr><td><code>RT-03</code></td><td>Chỉ phần đạt được nhập lại; hàng hết hạn không được bán tiếp. Phí nhận hàng trả thu lúc nào do hợp đồng ghi. Lưu kho mặc định tính từ ngày nhập lại; hợp đồng chọn được mốc tính, cấp lại ngày miễn và miễn khi kho xử lý chậm. Gộp pallet phải tương thích và còn chỗ; PER_LPN không thêm pallet, BY_FILL cập nhật mức đầy.</td></tr>
       <tr><td><code>AD-01</code></td><td>Đặt mức chung có ngày hiệu lực; xem hợp đồng nào giữ mức riêng; không tắt module còn việc dở. Mức chung trái luật thì không lưu được.</td></tr>
       <tr><td><code>CT-06</code></td><td>Duyệt văn bản luật Pháp lý nhập. Trước khi duyệt, xem mức nào của kho đổi và hợp đồng nào thành trái luật. Duyệt trễ thì mức mới tính từ ngày duyệt.</td></tr>
       <tr><td><code>RP-01 / RP-02 / RP-03</code></td><td>Đối chiếu cảnh báo cận hạn, tồn hiện tại và độ chính xác kiểm kê với dữ liệu nguồn.</td></tr>
@@ -420,7 +420,7 @@
     <div class="kpis"><div><b>Khánh Vy</b><span>Vai trò LEGAL</span></div><div><b>CT-01</b><span>Màn hình mở đầu</span></div><div><b>Có</b><span>Quyền xem giá và số tiền</span></div></div>
     <h2>Việc thường ngày</h2>
     <ul>
-      <li><b>CT-01/CT-02:</b> tạo, kích hoạt, gia hạn, thanh lý; <b>CT-09</b> xử lý hàng còn sau hợp đồng, mặc định giữ và tính phí.</li>
+      <li><b>CT-01/CT-02:</b> tạo, kích hoạt, theo dõi hết hạn, gia hạn hoặc thanh lý hợp đồng.</li>
       <li><b>CT-03:</b> nhập giá mua cho hàng nội bộ hoặc giá trị khai báo cho hàng gửi; nhập hạn dùng tối thiểu.</li>
       <li><b>CT-04:</b> nhập phí lưu kho, nhập, xuất và phí riêng; ghi rõ phạm vi nếu có nhiều cách tính. Phí chưa có sẵn thì ghép từ bốn phần: việc phát sinh, đơn vị đếm, đơn giá và điều kiện.</li>
       <li><b>CT-05:</b> đặt chính sách riêng, mục trống dùng mức chung. Mức trái luật không lưu được.</li>

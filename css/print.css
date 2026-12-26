@@ -24,4 +24,5 @@ html{background:#fff}body.print{display:block;background:#fff;font-size:12.5px;l
 .print .xl td{padding:7px 9px}.print .tests th:nth-child(3){width:29%}.print .kv span,.print .erd code{overflow-wrap:normal}.print .erd td{overflow-wrap:normal}
 .print .bb{width:400px}
 .print .flow.five{grid-template-columns:repeat(5,1fr)}
+.print .print-hide{display:none}
 .print .two-col{columns:2;column-gap:34px}.print .two-col li,.print .two-col .story{break-inside:avoid}.print .two-col .rules{display:block}.print .two-col .rules>li{margin-bottom:12px}

@@ -171,28 +171,104 @@ Object.assign(RULES, (() => {
     return yes('RT_CREATED', { type, status: 'PENDING_QC', inspectDueOn: RULES.addWorkDays(on, setting('rtInspectDays'), setting('workWeek')), createdBy: user || null, ...(fee?.billable ? { billable: fee.billable } : {}) });
   }
 
-  // Phí hàng trả thu đúng một lần, vào lúc hợp đồng chọn: khi nhận, khi phân loại xong hoặc khi nhập lại. mode: thử với mức khác.
-  function returnFee({ supplier, stage, mode, qtyBase = 1, doc, on = SEED.today }) {
+  // Phí hàng trả thu đúng một lần, vào lúc hợp đồng chọn: khi nhận, khi phân loại xong hoặc khi nhập lại. mode/per: thử với cấu hình khác.
+  function returnFee({ supplier, stage, mode, per, qtyBase = 1, doc, on = SEED.today }) {
     const c = RULES.termOn(supplier, on, 'STORE') || RULES.latestContract(supplier, on);
     if (!c) return no('CONTRACT_MISSING');
     if ((mode || RULES.policyOf(c, 'rtFeeMode', on).value) !== stage) return yes('OK', { billable: null });
     const fee = RULES.feeRateTerm({ supplier, receivedOn: on, on, feeType: 'RETURN_IN' });
     if (!fee.ok || !fee.rate) return no('RETURN_FEE_MISSING', { contract: c.contract });
-    const qty = RULES.termsOn(c, on).otherFees.find(f => f.code === 'RETURN_IN')?.per === 'ITEM' ? qtyBase : 1;
+    const qty = (per || RULES.termsOn(c, on).otherFees.find(f => f.code === 'RETURN_IN')?.per) === 'ITEM' ? qtyBase : 1;
     return yes('OK', { billable: { RETURN_IN: qty, rate: fee.rate, amount: fee.rate * qty, contract: fee.contract, ...(doc ? { doc } : {}) } });
   }
-  // Hàng trả nhập lại thì tính tiền lưu kho từ ngày nào, theo hợp đồng. ontoLpn: hàng đặt lên pallet đang có của chính chủ hàng nên không thêm pallet.
-  function returnStorage({ supplier, originalOn, returnedOn, restockedOn, until, mode, ontoLpn }) {
+
+  const isoDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  const validDate = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && isoDay(RULES.day(s)) === s;
+  const addDays = (d, n) => isoDay(RULES.day(d) + n);
+  const roundFill = n => Math.round(n * 10) / 10;
+
+  // Gộp hàng trả là thao tác trên pallet thật, không phải một cờ tự khai để miễn phí.
+  // target cho phép kiểm thử tổng hợp; mặc định đọc tồn và stay từ SEED.
+  function returnMerge({ supplier, contract, restockedOn, ontoLpn, target, qtyBase, sku, countMode }) {
+    const lpn = ontoLpn || target?.lpn;
+    if (!lpn || (ontoLpn && target?.lpn && ontoLpn !== target.lpn)) return no('LPN_NOT_FOUND');
+    const source = target ? (target.rows || target.inventory || target.items || (target.sku ? [target] : [])) : SEED.inventory.filter(r => r.lpn === lpn);
+    const rows = source.map(r => ({
+      ...r, lpn: r.lpn || lpn, onHand: r.onHand ?? r.base ?? r.qtyBase,
+      owner: r.owner || target?.owner, status: r.status || target?.status,
+      location: r.location || target?.location, termId: r.termId || target?.termId || target?.contract
+    }));
+    if (!rows.length || rows.some(r => r.lpn !== lpn)) return no('LPN_NOT_FOUND');
+    if (rows.some(r => r.owner !== supplier)) return no('LPN_OWNER_MISMATCH', { lpn });
+    const stay = target?.stay || target?.palletStay || (target?.fill != null ? { lpn, owner: supplier, fill: target.fill, in: target.in, out: target.out || null } : SEED.palletStays.find(s => s.lpn === lpn));
+    const location = rows[0].location, loc = SEED.locations.find(l => l.code === location), zone = target?.zone || rows[0].zone || loc?.zone;
+    const activeStay = stay && stay.lpn === lpn && stay.owner === supplier && validDate(stay.in) && stay.in <= restockedOn && (!stay.out || (validDate(stay.out) && stay.out > restockedOn));
+    if (!activeStay || rows.some(r => r.status !== 'AVAILABLE' || r.blocked > 0 || (r.unitType && r.unitType !== 'PALLET') || !Number.isInteger(r.onHand) || r.onHand < 0) || !zone || zone === 'QUARANTINE') return no('RT_MERGE_NOT_AVAILABLE', { lpn });
+    if (rows.some(r => r.termId !== contract.contract)) return no('RT_MERGE_CONTRACT_MISMATCH', { lpn, contract: contract.contract });
+    if (rows.some(r => !RULES.item(r.sku))) return no('ITEM_UNKNOWN');
+    const items = rows.map(r => ({ sku: r.sku, base: r.onHand }));
+    if (rows.some(r => RULES.item(r.sku).temp !== RULES.item(sku).temp)) return no('LPN_TEMP_MISMATCH', { lpn });
+    const incompatible = RULES.itemConflict([...items, { sku, base: qtyBase }]);
+    if (incompatible) return no('LPN_INCOMPATIBLE', { lpn, ...incompatible });
+    const rawBefore = RULES.fill(items), rawAfter = rawBefore + RULES.fill([{ sku, base: qtyBase }]);
+    const fillBefore = roundFill(rawBefore), fillAfter = roundFill(rawAfter), fillDelta = roundFill(rawAfter - rawBefore);
+    if (rawAfter > 100.0001) return no('LPN_OVER_CAPACITY', { lpn, fill: fillAfter, fillBefore, fillAfter, fillDelta });
+    // Mức đầy mới chỉ có hiệu lực từ ngày gộp; lịch sử ngăn tính ngược fill mới vào các ngày trước.
+    const fillHistory = [...(stay.fillHistory?.length ? stay.fillHistory : [{ from: stay.in, fill: fillBefore }]), { from: restockedOn, fill: fillAfter }];
+    const mergedStay = { ...stay, lpn, owner: supplier, fill: fillAfter, fillHistory, out: stay.out || null };
+    return yes('RT_STORAGE_MERGED', {
+      lpn, stay: mergedStay, fillBefore, fillAfter, fillDelta, palletCountMode: countMode,
+      newPallet: false, addedPallets: 0,
+      billing: countMode === 'BY_FILL' ? 'BUILD_BILL_ON_UPDATED_FILL' : 'EXISTING_STAY_NO_NEW_PALLET'
+    });
+  }
+
+  // Hàng trả nhập lại: pallet mới tính fill từ lượng đạt; pallet gộp phải qua toàn bộ kiểm tra tương thích.
+  function returnStorage({ supplier, originalOn, returnedOn, restockedOn, until, mode, ontoLpn, target, qtyBase, sku, freeDaysMode, delayFeeMode, mergeMode, palletCountMode, inspectDueOn, warehouseDelay = false, delayResponsible }) {
+    if (!restockedOn) return no('RT_STORAGE_DATE_MISSING');
+    if (!validDate(restockedOn) || (until && !validDate(until)) || (inspectDueOn && !validDate(inspectDueOn))) return no('RT_STORAGE_DATE_INVALID');
+    if (!Number.isInteger(qtyBase) || qtyBase <= 0) return no('RT_QTY_INVALID');
+    if (!RULES.item(sku)) return no('ITEM_UNKNOWN');
     const c = RULES.termOn(supplier, restockedOn, 'STORE') || RULES.latestContract(supplier, restockedOn);
     if (!c) return no('CONTRACT_MISSING');
+    const policy = (key, override) => override || RULES.policyOf(c, key, restockedOn).value;
+    const from = policy('rtStorageFrom', mode), freeMode = policy('rtFreeDaysMode', freeDaysMode), delayMode = policy('rtDelayFeeMode', delayFeeMode), countMode = policy('palletCountMode', palletCountMode);
+    if (!['RESTOCK_DATE', 'RETURN_DATE', 'ORIGINAL_DATE'].includes(from) || !['RESET', 'KEEP_ORIGINAL'].includes(freeMode) || !['CHARGE', 'WAIVE_AFTER_DUE'].includes(delayMode)) return no('RT_STORAGE_MODE_INVALID');
+    if (ontoLpn || target) {
+      if (policy('rtMergeMode', mergeMode) !== 'ALLOW_COMPATIBLE') return no('RT_MERGE_NOT_ALLOWED', { lpn: ontoLpn || target?.lpn });
+      return returnMerge({ supplier, contract: c, restockedOn, ontoLpn, target, qtyBase, sku, countMode });
+    }
     if (!RULES.termsOn(c, restockedOn).fees.PALLET_DAY) return yes('RT_STORAGE_NONE', { why: 'NOT_BY_PALLET' });
-    if (ontoLpn) return yes('RT_STORAGE_NONE', { why: 'SAME_PALLET', lpn: ontoLpn });
-    const from = mode || RULES.policyOf(c, 'rtStorageFrom', restockedOn).value;
-    if ((from === 'RETURN_DATE' && !returnedOn) || (from === 'ORIGINAL_DATE' && !originalOn)) return no('RT_STORAGE_DATE_MISSING');
-    const stay = { owner: supplier, fill: 100, in: from === 'RETURN_DATE' ? returnedOn : restockedOn, out: null, ...(from === 'ORIGINAL_DATE' ? { priceOn: originalOn } : {}) };
-    if (!until) return yes('RT_STORAGE', { mode: from, stay });
-    const { days } = RULES.storageDays({ supplier, stay, from: stay.in, to: until }), rate = RULES.feeRateTerm({ supplier, receivedOn: stay.priceOn || stay.in, on: until, feeType: 'PALLET_DAY' });
-    return yes('RT_STORAGE', { mode: from, stay, days, rate: rate.rate, amount: days * rate.rate });
+    if ((from === 'RETURN_DATE' && !returnedOn) || ((from === 'ORIGINAL_DATE' || freeMode === 'KEEP_ORIGINAL') && !originalOn)) return no('RT_STORAGE_DATE_MISSING');
+    if ((returnedOn && !validDate(returnedOn)) || (originalOn && !validDate(originalOn)) || (returnedOn && returnedOn > restockedOn) || (originalOn && originalOn > restockedOn)) return no('RT_STORAGE_DATE_INVALID');
+    const rawFill = RULES.fill([{ sku, base: qtyBase }]), fill = roundFill(rawFill);
+    if (rawFill > 100.0001) return no('LPN_OVER_CAPACITY', { fill, fillAfter: fill, fillDelta: fill });
+    const inOn = from === 'RETURN_DATE' ? returnedOn : restockedOn;
+    // rules-billing.js cần đọc freeOn và freeFrom/freeTo khi ghi bảng phí thật; phần tạm tính dưới đây đã áp dụng đủ.
+    const stay = {
+      owner: supplier, fill, in: inOn, out: null,
+      freeOn: from === 'ORIGINAL_DATE' || freeMode === 'KEEP_ORIGINAL' ? originalOn : inOn,
+      ...(from === 'ORIGINAL_DATE' ? { priceOn: originalOn } : {})
+    };
+    const warehouseLate = delayResponsible ? delayResponsible === 'WAREHOUSE' : warehouseDelay === true;
+    if (delayMode === 'WAIVE_AFTER_DUE' && from === 'RETURN_DATE' && warehouseLate && !inspectDueOn) return no('RT_STORAGE_DATE_MISSING');
+    if (delayMode === 'WAIVE_AFTER_DUE' && from === 'RETURN_DATE' && warehouseLate && restockedOn > inspectDueOn) Object.assign(stay, { freeFrom: addDays(inspectDueOn, 1), freeTo: restockedOn });
+    const base = { mode: from, stay, palletCountMode: countMode, newPallet: true, addedPallets: 1, fillBefore: 0, fillAfter: fill, fillDelta: fill };
+    if (!until) return yes('RT_STORAGE', base);
+    // KEEP_ORIGINAL chỉ giữ mốc miễn, không tự đổi giá; priceOn trên bản sao này chỉ phục vụ RULES.chargeable hiện có.
+    const dayStay = freeMode === 'KEEP_ORIGINAL' && from !== 'ORIGINAL_DATE' ? { ...stay, priceOn: originalOn } : stay;
+    const charged = RULES.storageDays({ supplier, stay: dayStay, from: stay.in, to: until });
+    if (!charged.ok) return charged;
+    const days = charged.days;
+    let waivedDays = 0;
+    if (stay.freeFrom && until >= stay.freeFrom) {
+      // chargeable đã bỏ khoảng miễn; waivedDays chỉ để trình bày, không trừ lần nữa.
+      const from = stay.freeFrom > stay.in ? stay.freeFrom : stay.in, to = stay.freeTo < until ? stay.freeTo : until;
+      waivedDays = to >= from ? RULES.day(to) - RULES.day(from) + 1 : 0;
+    }
+    const rate = RULES.feeRateTerm({ supplier, receivedOn: stay.priceOn || stay.in, on: until, feeType: 'PALLET_DAY' });
+    if (!rate.ok) return rate;
+    return yes('RT_STORAGE', { ...base, days, ...(stay.freeFrom ? { waivedDays } : {}), rate: rate.rate, amount: days * rate.rate });
   }
   // Hàng trả đạt nhưng hạn còn lại ngắn hơn mức giao tối thiểu của chủ hàng thì không nhập lại; làm gì tiếp theo mục rtShortLifeMode
   function returnShelf({ owner, expiry, on = SEED.today }) {
@@ -235,9 +311,9 @@ Object.assign(RULES, (() => {
       if (!shelf.ok) return shelf;
       if (mode === 'QC_REQUIRED' && !RULES.rolesOf(rt.classifiedBy).includes('QC')) return no('RT_QC_REQUIRED');
       if (!(rt.goodBase > 0)) return no('RT_NOTHING_TO_RESTOCK');
-      const fee = c ? returnFee({ supplier: rt.owner, stage: 'ON_RESTOCK', qtyBase: rt.qtyBase, doc: returnCode, on }) : null;
+      const fee = c ? returnFee({ supplier: rt.owner, stage: 'ON_RESTOCK', qtyBase: rt.goodBase, doc: returnCode, on }) : null;
       if (fee && !fee.ok) return fee;
-      const billable = fee?.billable, ref = SEED.shippedRefs.find(s => s.order === rt.refOrder && s.sku === rt.sku && s.owner === rt.owner), storage = c ? returnStorage({ supplier: rt.owner, originalOn: ref?.receivedOn, returnedOn: rt.receivedOn, restockedOn: on, ontoLpn }) : null;
+      const billable = fee?.billable, ref = SEED.shippedRefs.find(s => s.order === rt.refOrder && s.sku === rt.sku && s.owner === rt.owner), storage = c ? returnStorage({ supplier: rt.owner, originalOn: ref?.receivedOn, returnedOn: rt.receivedOn, restockedOn: on, ontoLpn, qtyBase: rt.goodBase, sku: rt.sku, inspectDueOn: rt.inspectDueOn, warehouseDelay: rt.warehouseDelay, delayResponsible: rt.delayResponsible }) : null;
       if (storage && !storage.ok) return storage;
       return yes('RT_RESTOCKED', { status: 'RESTOCKED', stockStatus: 'AVAILABLE', movement: 'RETURN_IN', qtyBase: rt.goodBase, damagedKept: rt.damagedBase, ...(storage?.stay ? { storage: storage.stay } : {}), ...(billable ? { billable } : {}) });
     }
