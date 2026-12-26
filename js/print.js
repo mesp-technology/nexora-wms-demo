@@ -66,10 +66,7 @@
     add('Kiểm thử & góp ý', 'Điều kiện đóng đợt UAT và bảng ký', 'Chỉ ký khi toàn bộ kịch bản được phân công đã chạy đạt và không còn lỗi BLOCKER hoặc HIGH mở.', V.uatSignoff());
   }
   if (!CUSTOMER && DECISIONS_OPEN.length) add('Theo dõi', 'Điểm cần chốt', 'Các giá trị trong giao diện mẫu và ca kiểm là đề xuất cho tới khi được chốt.', V.decisions(), 'id="can-chot"');
-  if (!CUSTOMER) {
-    const per = 16, parts = Math.ceil(DECISIONS_DONE.length / per);
-    for (let k = 0; k < parts; k++) add('Theo dõi', `Đã chốt ${k + 1}/${parts}`, 'Quyết định của người phụ trách và phần đã sửa theo.', V.decided(DECISIONS_DONE.slice(k * per, (k + 1) * per)));
-  }
+  // Lịch sử DECISIONS_DONE là nội bộ, không in vào bản public hoặc bản full.
   const gn = Math.ceil(GLOSSARY.length / 2);
   [GLOSSARY.slice(0, gn), GLOSSARY.slice(gn)].forEach((g, k) => add('Theo dõi', `Thuật ngữ ${k + 1}/2`, 'Cách gọi thống nhất trên giao diện, tài liệu và trong mã nguồn.', V.glossary(g), k === 0 ? 'id="thuat-ngu"' : ''));
   document.body.insertAdjacentHTML('beforeend', pages.map(p => p + '<footer class="ft"><span>Catalog nghiệp vụ NexoraWMS</span><span></span></footer></section>').join(''));

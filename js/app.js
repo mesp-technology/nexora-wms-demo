@@ -5,7 +5,7 @@
     ...SPEC.map(m => [m.group, [[m.page, m.home], ...screensOf(m.id).map(s => [s.id.toLowerCase(), s.name, s.id])]]),
     ['Dữ liệu & phát triển', [['du-lieu', 'Mô hình dữ liệu'], ['data-test', 'Bộ ca kiểm'], ['openapi', 'OpenAPI cho phát triển']]],
     ['Kiểm thử', [['kiem-thu', 'Theo bộ phận & góp ý', UAT_SCENARIOS.length]]],
-    ['Theo dõi', [['can-chot', 'Quyết định & điểm cần chốt', DECISIONS_OPEN.length || ''], ['thuat-ngu', 'Thuật ngữ'], ['nhan-dien', 'Nhận diện thương hiệu']]]];
+    ['Theo dõi', [['thuat-ngu', 'Thuật ngữ'], ['nhan-dien', 'Nhận diện thương hiệu']]]];
   const LINKS = NAV.flatMap(([group, list]) => list.map(([id, name, code]) => ({ id, name, code: code || '', group, href: id === 'nhan-dien' ? 'brand/brand-identity.html' : '#' + id })));
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const searchResults = q => { const n = norm(q).trim(), found = n ? LINKS.filter(x => norm(`${x.name} ${x.code} ${x.group}`).includes(n)) : LINKS.slice(0, 8); return found.slice(0, 12); };
@@ -64,7 +64,6 @@
       + sec('uat-feedback', 'Mẫu ghi góp ý', V.uatFeedback(), '<button class="cta" id="copyfeedback">Chép mẫu góp ý</button>')
       + sec('uat-log', 'Sổ theo dõi chung', V.uatLog(), 'Mỗi dòng là một vấn đề. Người phụ trách kiểm thử (QA) gộp phiếu trùng nhưng giữ liên kết tới người báo đầu tiên.')
       + sec('uat-exit', 'Điều kiện đóng đợt UAT và bảng ký', V.uatSignoff()),
-    'can-chot': () => head('Quyết định & điểm cần chốt', 'Mỗi quyết định ghi rõ đã đổi gì trong catalog.') + sec('open', DECISIONS_OPEN.length ? `${DECISIONS_OPEN.length} điểm còn mở` : 'Điểm còn mở', V.decisions()) + sec('done', 'Đã chốt', V.decided()),
     'thuat-ngu': () => head('Thuật ngữ', 'Cách gọi thống nhất trên giao diện, tài liệu và trong mã nguồn.') + `<section class="sec">${V.glossary()}</section>`
   };
 
