@@ -6,13 +6,21 @@
     ['Dữ liệu', [['du-lieu', 'Mô hình dữ liệu'], ['data-test', 'Bộ ca kiểm']]],
     ['Kiểm thử', [['kiem-thu', 'Theo bộ phận & góp ý', UAT_SCENARIOS.length]]],
     ['Theo dõi', [['can-chot', 'Quyết định & điểm cần chốt', DECISIONS_OPEN.length || ''], ['thuat-ngu', 'Thuật ngữ'], ['nhan-dien', 'Nhận diện thương hiệu']]]];
+  const LINKS = NAV.flatMap(([group, list]) => list.map(([id, name, code]) => ({ id, name, code: code || '', group, href: id === 'nhan-dien' ? 'brand/brand-identity.html' : '#' + id })));
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const searchResults = q => { const n = norm(q).trim(), found = n ? LINKS.filter(x => norm(`${x.name} ${x.code} ${x.group}`).includes(n)) : LINKS.slice(0, 8); return found.slice(0, 12); };
+  const renderSearch = q => { const found = searchResults(q); $('#search-results').innerHTML = found.length ? found.map((x, k) => `<a href="${x.href}" role="option" data-search-result="${k}"><b>${esc(x.name)}</b><small>${esc(x.code)}</small><small>${esc(x.group)}</small></a>`).join('') : '<div class="empty-search">Không có kết quả. Thử tên module, màn hình hoặc mã khác.</div>'; };
+  const openSearch = () => { const d = $('#search-dialog'); renderSearch($('#global-search').value); if (!d.open) d.showModal(); $('#global-search').focus(); $('#global-search').select(); };
+  const filterNav = () => { const q = norm($('#nav-filter').value).trim(); document.querySelectorAll('.nav-group').forEach(g => { let n = 0; g.querySelectorAll('a').forEach(a => { const show = !q || norm(a.dataset.search).includes(q); a.hidden = !show; if (show) n++; }); if (q) g.open = n > 0; g.hidden = q && !n; }); };
   $('.brand').innerHTML = `${SYM('#DAB660')}<b>Nexora<i>WMS</i></b><span>Catalog nghiệp vụ</span>`;
-  const head = (t, d, x = '') => `<header class="ph"><div><h1>${t}</h1><p>${d}</p></div>${x}</header>`;
+  const head = (t, d, x = '', crumb = '') => `<header class="ph"><div>${crumb}<h1>${t}</h1><p>${d}</p></div>${x}</header>`;
   const sec = (id, t, body, d = '') => `<section class="sec" id="s-${id}"><h2>${t}</h2>${d ? `<p class="lead">${d}</p>` : ''}${body}</section>`;
   const seedText = () => JSON.stringify(SEED, null, 2);
 
   const PAGES = {
-    'tong-quan': () => `<div class="hero"><div class="ht">${SYM('#DAB660')}<h1>Hiểu nghiệp vụ kho và bắt tay vào làm</h1><p>Mỗi màn hình của NexoraWMS đi cùng quy tắc nghiệp vụ, nhu cầu người dùng, ca kiểm và đặc tả API. Bản này có đủ 14 module, từ dữ liệu gốc đến cổng chủ hàng.</p><p class="go2"><a class="cta" href="#chay-thu">Tự chạy thử một vòng</a><a class="cta" href="#doi-tac-moi">Thử một đối tác mới</a><a href="#ban-do">Bản đồ 14 module</a><a href="#nhap-kho">Nhập kho</a><a href="#kiem-ke">Kiểm kê</a><a href="#tinh-phi">Tính phí</a><a href="#cong-chu-hang">Cổng chủ hàng</a><a href="#quan-tri">Quản trị</a><a href="#kiem-thu">Kiểm thử & góp ý</a>${location.protocol === 'file:' ? '<a href="NexoraWMS-huong-dan-demo.pdf">Hướng dẫn demo (PDF)</a>' : '<a href="guide/demo-guide.html">Hướng dẫn demo</a>'}${DECISIONS_OPEN.length ? `<a href="#can-chot">${DECISIONS_OPEN.length} điểm cần chốt</a>` : ''}</p></div>${V.rack()}</div>
+    'tong-quan': () => `<div class="hero"><div class="ht"><span class="eyebrow">Catalog nghiệp vụ NexoraWMS</span><h1>Từ quy tắc kho đến màn hình làm việc</h1><p>Đọc nghiệp vụ, xem giao diện và chạy thử trên cùng một dữ liệu mẫu. Mỗi màn hình có quy tắc, nhu cầu người dùng, ca kiểm và đặc tả API đi kèm.</p><p class="go2"><a class="cta" href="#chay-thu">Chạy thử một vòng</a><a class="cta alt" href="#doi-tac-moi">Thử đối tác mới</a></p></div>${V.rack()}</div>
+      <div class="home-stats"><div><b>${MODULES.length}</b><span>module nghiệp vụ</span></div><div><b>${SCREENS.length}</b><span>màn hình có trạng thái mẫu</span></div><div><b>${TESTS.length}</b><span>ca kiểm trên quy tắc mẫu</span></div><div><b>${UAT_SCENARIOS.length}</b><span>kịch bản UAT đề xuất</span></div></div>
+      ${sec('start', 'Chọn cách bắt đầu', `<div class="home-path"><a href="#chay-thu"><small>01 · Thực hành</small><b>Chạy một vòng nhập đến tính phí</b><span>Tự nhập hàng, cất kệ, xuất và đối soát. Sai ở đâu, hệ thống nói lý do ở đó.</span></a><a href="#doi-tac-moi"><small>02 · So sánh</small><b>Thử một hình thái đối tác</b><span>Đổi bước, chính sách và biểu phí rồi xem kết quả ngay.</span></a><a href="#ban-do"><small>03 · Tra cứu</small><b>Mở bản đồ 14 module</b><span>Đi theo luồng nghiệp vụ hoặc tìm đúng mã màn hình cần xem.</span></a></div>`)}
       ${sec('team', 'Mỗi nhóm đọc phần nào', V.teams())}
       ${sec('layer', 'Mỗi đối tác một chính sách, đổi được trên màn hình', V.layers(), 'Hợp đồng ghi thì dùng mức của hợp đồng, không ghi thì dùng mức chung của kho. Cả hai phải nằm trong giới hạn của luật. Cạnh mỗi giá trị có nhãn cho biết nó lấy từ đâu.')}
       ${sec('kind', 'Một kho, hai loại hàng', V.kinds(), 'Hai loại dùng chung cửa nhận, đồng kiểm, kiểm chất lượng và cất hàng. Khác nhau ở những việc dưới đây.')}
@@ -69,9 +77,10 @@
   const screenPage = s => { CUR = s; const live = !s.states, st = stOf(s);
     const states = live ? TESTS.filter(t => t.screen === s.id && t.st === t.id).map(t => [t.id, t.chip]) : s.states, ts = TESTS.filter(t => t.screen === s.id), k = SCREENS.indexOf(s);
     const nx = (d, l) => SCREENS[k + d] ? `<a href="#${SCREENS[k + d].id.toLowerCase()}">${l}: ${SCREENS[k + d].name}</a>` : '<span></span>';
-    return head(s.name, s.one, `<dl class="meta"><div><dt>Mã</dt><dd>${s.id}</dd></div><div><dt>Người dùng</dt><dd>${s.roles.map(roleName).join(', ')}</dd></div><div><dt>Thiết bị</dt><dd>${DEV[s.dev]}</dd></div></dl>`)
+    const mod = SPEC.find(m => m.id === s.id.slice(0, 2));
+    return head(s.name, s.one, `<dl class="meta"><div><dt>Mã</dt><dd>${s.id}</dd></div><div><dt>Người dùng</dt><dd>${s.roles.map(roleName).join(', ')}</dd></div><div><dt>Thiết bị</dt><dd>${DEV[s.dev]}</dd></div></dl>`, mod ? `<div class="crumb"><a href="#${mod.page}">${mod.home}</a> / ${s.id}</div>` : '')
       + `<div class="jump scroll">${[['mock', 'Giao diện mẫu'], ['rule', 'Quy tắc'], ['story', 'Nhu cầu người dùng'], ...(ts.length ? [['test', 'Ca kiểm']] : []), ['dev', 'Đặc tả kỹ thuật']].map(([i, t]) => `<button data-j="s-${i}">${t}</button>`).join('')}</div>
-      <section class="stage ${S.pins ? '' : 'nopin'}" id="s-mock"><div class="states"><div class="scroll" role="group" aria-label="Trạng thái màn hình">${states.map(([i, t]) => `<button data-st="${i}" aria-pressed="${i === st}">${t}</button>`).join('')}</div><label class="ckb" for="pins"><input type="checkbox" id="pins" ${S.pins ? 'checked' : ''}> Hiện số quy tắc</label></div>
+      <section class="stage ${S.pins ? '' : 'nopin'}" id="s-mock"><div class="states"><div class="scroll" role="group" aria-label="Trạng thái màn hình">${states.map(([i, t]) => `<button data-st="${i}" aria-pressed="${i === st}">${t}</button>`).join('')}</div><div class="states-actions"><label class="ckb" for="pins"><input type="checkbox" id="pins" ${S.pins ? 'checked' : ''}> Hiện số quy tắc</label><button type="button" id="zoommock">Xem lớn</button></div></div>
       <p class="hint">${live ? 'Đổi giá trị ở phần Tự thử quy tắc, màn hình cập nhật ngay.' : 'Bấm các ô phía trên để xem từng tình huống. Nút trong hình chỉ để minh họa; muốn tự bấm thì mở ' + (s.id.startsWith('CT') ? '<a href="#doi-tac-moi">Thử một đối tác mới</a>.' : '<a href="#chay-thu">Chạy thử một vòng</a>.')}</p>
       <div class="fit ${live ? 'live' : ''}"><div class="mk ${s.dev}">${MOCK[s.id](live ? inputOf(s) : st)}</div>${live ? tester(s) : ''}</div></section>`
       + sec('rule', 'Quy tắc nghiệp vụ', V.rules(s), 'Số thứ tự khớp với các ghim trên giao diện mẫu.') + sec('story', 'Nhu cầu người dùng & tiêu chí nghiệm thu', V.stories(s))
@@ -81,19 +90,36 @@
   const cur = () => SCREENS.find(s => s.id.toLowerCase() === location.hash.slice(1));
   const fit = () => { const w = $('.mk.web'), m = $('.mk.web > .mock'); if (w && m) { const z = Math.min(1, Math.max(.52, w.clientWidth / 1180)); m.style.zoom = z; } };
   const out = () => { const s = cur(); if (!s || s.states) return; const i = inputOf(s), r = RULES.receive(i); CUR = s; $('#live-phone').innerHTML = s.id === 'IN-04' ? ph4b(i, r) : ph5b(i, r); $('#live-out').innerHTML = `<p class="res">Mã kết quả <code>${r.code}</code></p>`; };
-  const draw = (keep) => { const h = location.hash.slice(1), s = cur(), y = scrollY; CUR = null; main.innerHTML = s ? screenPage(s) : (PAGES[h] || PAGES['tong-quan'])(); if (s && !s.states) out(); fit();
-    $('#nav').innerHTML = NAV.map(([g, l]) => `<h2>${g}</h2>${l.map(([i, t, c]) => `<a href="${i === 'nhan-dien' ? 'brand/brand-identity.html' : '#' + i}" ${i === (s || PAGES[h] ? h : 'tong-quan') ? 'aria-current="page"' : ''}><span>${t}</span>${c ? `<small>${c}</small>` : ''}</a>`).join('')}`).join('');
+  const draw = (keep) => { const h = location.hash.slice(1), s = cur(), y = scrollY; CUR = null; if ($('#mock-dialog').open) $('#mock-dialog').close(); main.innerHTML = s ? screenPage(s) : (PAGES[h] || PAGES['tong-quan'])(); if (s && !s.states) out(); fit();
+    $('#nav-items').innerHTML = NAV.map(([g, l]) => { const active = l.some(([i]) => i === (s || PAGES[h] ? h : 'tong-quan')); return `<details class="nav-group" ${active || g === 'Nền chung' ? 'open' : ''}><summary>${g}</summary><div>${l.map(([i, t, c]) => `<a href="${i === 'nhan-dien' ? 'brand/brand-identity.html' : '#' + i}" data-search="${esc(norm(`${t} ${c || ''} ${g}`))}" ${i === (s || PAGES[h] ? h : 'tong-quan') ? 'aria-current="page"' : ''}><span>${t}</span>${c ? `<small class="nav-code">${c}</small>` : ''}</a>`).join('')}</div></details>`; }).join('');
+    filterNav();
     keep ? scrollTo(0, y) : scrollTo(0, 0); };
-  const menu = o => { document.body.classList.toggle('open', o); $('#menu').setAttribute('aria-expanded', o); };
+  const menu = o => { document.body.classList.toggle('open', o); $('#menu').setAttribute('aria-expanded', o); document.body.style.overflow = o ? 'hidden' : ''; };
   const copy = (b, t) => navigator.clipboard.writeText(t).then(() => 'Đã chép', () => 'Không chép được').then(m => { const o = b.textContent; b.textContent = m; setTimeout(() => b.textContent = o, 1500); });
   const setState = (s, id) => { S.st[s.id] = id; if (!s.states) S.live[s.id] = structuredClone(T(id).input); };
 
-  addEventListener('hashchange', () => { menu(false); draw(); if (S.goMock) { S.goMock = 0; $('#s-mock').scrollIntoView(); } });
+  addEventListener('hashchange', () => { menu(false); if ($('#search-dialog').open) $('#search-dialog').close(); draw(); if (S.goMock) { S.goMock = 0; $('#s-mock').scrollIntoView(); } });
   $('#menu').onclick = () => menu(!document.body.classList.contains('open'));
+  $('#backdrop').onclick = () => menu(false);
+  $('#search').onclick = openSearch;
+  $('#search-close').onclick = () => $('#search-dialog').close();
+  $('#mock-close').onclick = () => $('#mock-dialog').close();
+  $('#global-search').addEventListener('input', e => renderSearch(e.target.value));
+  $('#nav-filter').addEventListener('input', filterNav);
+  $('#search-dialog').addEventListener('click', e => { if (e.target === $('#search-dialog') || e.target.closest('[data-search-result]')) $('#search-dialog').close(); });
+  addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
+    if (e.key === 'Escape') menu(false);
+    if ($('#search-dialog').open && e.key === 'Enter' && e.target === $('#global-search')) { e.preventDefault(); document.querySelector('[data-search-result]')?.click(); }
+    if ($('#search-dialog').open && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault(); const list = [...document.querySelectorAll('[data-search-result]')], at = list.indexOf(document.activeElement), next = e.key === 'ArrowDown' ? (at + 1 + list.length) % list.length : (at - 1 + list.length) % list.length; list[next]?.focus();
+    }
+  });
   document.addEventListener('click', e => { const b = e.target.closest('button'), s = cur(); if (!b) return;
     if (b.dataset.st) { setState(s, b.dataset.st); draw(true); $(`[data-st="${b.dataset.st}"]`).focus({ preventScroll: true }); }
     else if (b.dataset.j) $('#' + b.dataset.j).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     else if (b.dataset.tc) { const t = T(b.dataset.tc), x = SCREENS.find(s => s.id === t.screen); setState(x, t.st); if (x === s) { draw(true); $('#s-mock').scrollIntoView(); } else { S.goMock = 1; location.hash = x.id.toLowerCase(); } }
+    else if (b.id === 'zoommock') { const source = $('.mk > .mock'); if (source) { const clone = source.cloneNode(true); clone.style.zoom = '1'; $('#mock-large').replaceChildren(clone); $('#mock-title').textContent = s.name; $('#mock-dialog').showModal(); } }
     else if (b.className === 'copy') copy(b, b.closest('.code').querySelector('pre').textContent);
     else if (b.id === 'copyseed') copy(b, seedText());
     else if (b.id === 'copytests') copy(b, JSON.stringify(TESTS.map(({ id, screen, name, fn, input, expect, br }) => ({ id, screen, name, rule_function: fn, input, expect, rules: br.map(ruleCode) })), null, 2));

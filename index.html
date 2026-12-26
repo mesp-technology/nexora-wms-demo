@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="light" data-type="software">
 <head>
 <meta charset="utf-8">
 <title>Catalog nghiệp vụ NexoraWMS</title>
 <meta name="claude:search" content="Catalog nghiệp vụ NexoraWMS bằng tiếng Việt, đặc tả đầy đủ 14 module và 63 màn hình: dữ liệu gốc, sơ đồ kho, hợp đồng, nhập, tồn, xuất, điều chuyển, kiểm kê, hàng trả, tính phí, báo cáo, Excel, cổng chủ hàng và quản trị. Trang Chạy thử một vòng cho người xem tự nhập hàng, cất kệ, xuất hàng và ra tiền phí. Trang Thử một đối tác mới cho người xem chọn kiểu hợp tác, bật tắt từng bước, ghép phí rồi chạy thử. Mỗi màn hình có giao diện mẫu nhiều trạng thái, quy tắc, nhu cầu người dùng, ca kiểm và API. Có kế hoạch UAT 31 kịch bản theo bộ phận, mẫu góp ý/báo lỗi và tiêu chí nghiệm thu. Giao diện nền than, vàng đồng; dùng làm concept catalog và tài liệu bàn giao cho nghiệp vụ, thiết kế, đội phát triển và kiểm thử.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#151918">
 <link rel="icon" href="brand/logo/favicon-32.png" sizes="32x32">
 <link rel="icon" href="brand/logo/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/logo/apple-touch-icon.png">
@@ -12,11 +15,34 @@
 <link rel="stylesheet" href="brand/tokens.css">
 <link rel="stylesheet" href="css/catalog.css">
 <link rel="stylesheet" href="css/mock.css">
+<link rel="stylesheet" href="css/app-v2.css">
 </head>
 <body>
-<header id="top"><a href="#tong-quan" class="brand"></a><button id="menu" aria-expanded="false" aria-controls="nav">Mục lục</button></header>
-<nav id="nav" aria-label="Mục lục catalog"></nav>
+<a class="skip" href="#main">Bỏ qua mục lục, tới nội dung</a>
+<header id="top">
+  <a href="#tong-quan" class="brand" aria-label="NexoraWMS, về tổng quan"></a>
+  <div class="top-actions">
+    <button id="search" type="button" aria-haspopup="dialog" aria-controls="search-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg><span>Tìm nghiệp vụ</span><kbd>⌘K</kbd></button>
+    <a class="guide-link" href="guide/demo-guide.html">Hướng dẫn</a>
+    <button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Mở mục lục"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><span>Mục lục</span></button>
+  </div>
+</header>
+<nav id="nav" aria-label="Mục lục catalog">
+  <div class="nav-filter"><label for="nav-filter">Lọc mục lục</label><input id="nav-filter" type="search" placeholder="Nhập tên màn hình hoặc mã…" autocomplete="off"></div>
+  <div id="nav-items"></div>
+</nav>
+<button id="backdrop" type="button" aria-label="Đóng mục lục"></button>
 <main id="main" tabindex="-1"></main>
+<dialog id="search-dialog" aria-labelledby="search-title">
+  <div class="search-head"><h2 id="search-title">Tìm trong catalog</h2><button type="button" id="search-close" aria-label="Đóng tìm kiếm">Đóng</button></div>
+  <label for="global-search">Tên màn hình, module hoặc mã nghiệp vụ</label>
+  <input id="global-search" type="search" placeholder="Ví dụ: hàng trả, OU-06, tính phí…" autocomplete="off">
+  <div id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+</dialog>
+<dialog id="mock-dialog" class="mock-viewer" aria-labelledby="mock-title">
+  <header><div><h2 id="mock-title">Màn hình mẫu</h2><p>Cuộn ngang nếu màn hình rộng hơn thiết bị.</p></div><button type="button" id="mock-close">Đóng</button></header>
+  <div id="mock-large"></div>
+</dialog>
 <script src="js/seed.js"></script>
 <script src="js/seed-flex.js"></script>
 <script src="js/rules-inbound.js"></script>

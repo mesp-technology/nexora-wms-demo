@@ -4,7 +4,7 @@ Catalog tĩnh cho 14 module WMS, gồm giao diện mẫu, quy tắc nghiệp v�
 
 ## Mở và kiểm tra
 
-- Mở `index.html` để đọc bản web tương tác.
+- Mở `index.html` để đọc bản web tương tác. Dùng `⌘K`/`Ctrl+K` để tìm nghiệp vụ, ô trên mục lục để lọc, và nút **Xem lớn** khi màn hình mẫu bị nhỏ trên thiết bị.
 - Mở `guide/demo-guide.html` để đọc hướng dẫn sử dụng demo và nghiệp vụ theo bộ phận.
 - `node tools/guide-pdf.cjs`: xuất `NexoraWMS-huong-dan-demo.pdf` từ hướng dẫn đó.
 - `node tools/check.cjs`: chạy toàn bộ ca kiểm, soát liên kết/dữ liệu chéo (gồm hàng kỵ nhau) và chạy hết hai trang Chạy thử một vòng và Thử một đối tác mới, so tiền phí với số tính tay.
