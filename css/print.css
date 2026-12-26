@@ -1,5 +1,5 @@
 @page{size:297mm 210mm;margin:0}
-html{background:#fff}body.print{display:block;background:#fff;font-size:12.5px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html{background:#fff}body.print{--nx-font-body:Arial,Helvetica,sans-serif;--nx-font-display:Arial,Helvetica,sans-serif;--nx-font-mono:'Courier New',Courier,monospace;display:block;background:#fff;font-family:var(--nx-font-body);font-size:12.5px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{position:relative;width:1122px;height:793px;overflow:hidden;break-after:page;background:var(--nx-surface);display:flex;flex-direction:column}
 .page>.hd{background:var(--nx-field);color:var(--nx-field-ink);padding:17px 40px 15px;display:flex;justify-content:space-between;align-items:center;gap:40px;flex:none}
 .hd small{color:var(--nx-gold);font-size:12.5px;font-weight:600}.hd h1{font-size:26px;line-height:1.15;margin:2px 0}.hd p{color:var(--nx-field-muted);font-size:13.5px;max-width:980px}.hd .sym{width:42px}
