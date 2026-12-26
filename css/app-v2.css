@@ -262,6 +262,22 @@ tbody tr:hover { background: #F4F1E866; }
   .runsum { grid-template-columns: 1fr; }
   .pgap .cta { margin-left: 0; }
 }
+
+/* Trang OpenAPI dành cho phát triển */
+.api-filter { display: grid; gap: 6px; min-width: min(420px, 100%); font-size: 13px; color: var(--nx-muted); }
+.api-filter input { min-height: 44px; padding: 0 14px; border: 1px solid var(--catalog-border); border-radius: var(--catalog-radius-sm); background: var(--catalog-panel); font: inherit; color: var(--nx-ink); }
+.api-endpoint { border: 1px solid var(--catalog-border); border-radius: var(--catalog-radius-sm); background: var(--catalog-panel); margin-bottom: 10px; overflow: hidden; }
+.api-endpoint > summary { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; cursor: pointer; }
+.api-endpoint > summary:hover { background: var(--catalog-panel-soft); }
+.api-endpoint > summary code { overflow-wrap: anywhere; }
+.api-endpoint > summary small { color: var(--nx-muted); }
+.api-endpoint > .api, .api-endpoint > .cap { margin-inline: 16px; }
+.api-endpoint > .cap { padding-bottom: 12px; }
+@media (max-width: 700px) {
+  .api-endpoint > summary { grid-template-columns: 64px minmax(0, 1fr); }
+  .api-endpoint > summary small { grid-column: 1 / -1; }
+  .api-filter { width: 100%; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }

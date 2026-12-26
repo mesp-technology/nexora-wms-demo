@@ -2,7 +2,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const js = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
 const ctx = vm.createContext({ console });
-vm.runInContext(['seed.js', 'seed-flex.js', 'rules-inbound.js', 'rules-inventory.js', 'rules-outbound.js', 'rules-billing.js', 'rules-cyclecount.js', 'rules-master.js', 'rules-ops.js', 'rules-edge.js', 'rules-admin.js', 'rules-legal.js', 'rules-flex.js', 'rules-trip.js', 'rules-leftover.js', 'rules-run.js', 'rules-trial.js', 'data-core.js', 'data-inbound.js', 'data-contract.js', 'data-legal.js', 'data-flex.js', 'data-inventory.js', 'data-outbound.js', 'data-trip.js', 'data-leftover.js', 'data-billing.js', 'data-cyclecount.js', 'data-master.js', 'data-ops.js', 'data-edge.js', 'data-admin.js', 'data-uat.js'].map(js).join('\n') + '\n;globalThis.X={RUN,TRIAL,SEED,RULES,RULES_IN,TESTS,SCREENS,LABELS,DECISIONS_OPEN,FLOW,MATRIX,MODULES,ROLES,ACTIONS,seesModule,runTest,STOCK_STATUS,DECISION_LABEL,DSC_LABEL,ruleCode,UAT_GROUPS,UAT_SCENARIOS,UAT_FEEDBACK_FIELDS,UAT_EXIT};', ctx);
+vm.runInContext(['seed.js', 'seed-flex.js', 'rules-inbound.js', 'rules-inventory.js', 'rules-outbound.js', 'rules-billing.js', 'rules-cyclecount.js', 'rules-master.js', 'rules-ops.js', 'rules-edge.js', 'rules-admin.js', 'rules-legal.js', 'rules-flex.js', 'rules-trip.js', 'rules-leftover.js', 'rules-run.js', 'rules-trial.js', 'data-core.js', 'data-inbound.js', 'data-contract.js', 'data-legal.js', 'data-flex.js', 'data-inventory.js', 'data-outbound.js', 'data-trip.js', 'data-leftover.js', 'data-billing.js', 'data-cyclecount.js', 'data-master.js', 'data-ops.js', 'data-edge.js', 'data-admin.js', 'data-uat.js', 'openapi.js'].map(js).join('\n') + '\n;globalThis.X={RUN,TRIAL,SEED,RULES,RULES_IN,TESTS,SCREENS,LABELS,DECISIONS_OPEN,FLOW,MATRIX,MODULES,ROLES,ACTIONS,seesModule,runTest,STOCK_STATUS,DECISION_LABEL,DSC_LABEL,ruleCode,UAT_GROUPS,UAT_SCENARIOS,UAT_FEEDBACK_FIELDS,UAT_EXIT,OPENAPI,OPENAPI_ENDPOINTS};', ctx);
 const X = ctx.X, bad = [], must = (c, m) => c || bad.push(m);
 let n = 0;
 for (const t of X.TESTS) {
@@ -21,6 +21,16 @@ for (const s of X.SCREENS) {
   s.stories.forEach(u => u.ac.forEach(a => { if (a[3]) { inAc.add(a[3]); must(X.TESTS.some(t => t.id === a[3] && t.screen === s.id), `${u.id}: ${a[3]} không tồn tại ở ${s.id}`); } }));
   s.api.forEach(a => (a[4] || '').split(' ').filter(Boolean).forEach(c => must(X.LABELS[c], `${s.id}: lỗi ${c} chưa có thông báo`)));
 }
+// OpenAPI: mọi route từ catalog phải có operation duy nhất và khai báo đủ path parameter.
+const apiOps = Object.entries(X.OPENAPI.paths).flatMap(([route, methods]) => Object.entries(methods).map(([method, op]) => ({ route, op })));
+const apiIds = [...apiOps.map(x => x.op.operationId), ...Object.values(X.OPENAPI.webhooks).map(x => x.post.operationId)];
+must(new Set(apiIds).size === apiIds.length, 'OpenAPI: trùng operationId');
+const uniqueApiRoutes = new Set(X.OPENAPI_ENDPOINTS.filter(x => x.method !== 'EVENT').map(x => `${x.method} ${x.path}`));
+must(apiOps.length === uniqueApiRoutes.size, 'OpenAPI: số operation lệch số route duy nhất trong dữ liệu nguồn');
+apiOps.forEach(({ route, op }) => {
+  const needed = [...route.matchAll(/\{([^}]+)\}/g)].map(x => x[1]), declared = op.parameters.filter(x => x.in === 'path').map(x => x.name);
+  must(needed.length === declared.length && needed.every(x => declared.includes(x)), `OpenAPI ${op.operationId}: path parameter lệch`);
+});
 Object.entries(X.RULES_IN).forEach(([k, r]) => { must(usedRules.has(k), `Quy tắc ${k} không dùng ở màn hình nào`); if (r.q) must(X.DECISIONS_OPEN.some(q => q.id === r.q), `Quy tắc ${k}: thiếu ${r.q}`); });
 usedRules.forEach(r => { const raw = (r.match(/^[A-Z]+/) || [''])[0], p = raw === 'C' ? 'CT' : raw || 'IN', cut = p === 'CT' ? 1 : p === 'IN' ? 0 : p.length; must(X.ruleCode(r) === `BR-${p}-${r.slice(cut)}`, `Mã quy tắc ${r} hiển thị sai: ${X.ruleCode(r)}`); });
 Object.entries(X.MATRIX).forEach(([k, v]) => must(v.split(' ').length === X.ROLES.length, `Ma trận ${k} sai số cột`));

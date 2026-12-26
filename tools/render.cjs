@@ -7,7 +7,7 @@ async function part(k) {
   try {
     const url = 'file://' + path.join(__dirname, '../index.html');
     await b.go(url, 1440, 1000);
-    const meta = await b.js(`({ pages: ['tong-quan','chay-thu','doi-tac-moi','ban-do','nguyen-tac','vai-tro',...SPEC.map(m=>m.page),'du-lieu','data-test','kiem-thu','can-chot','thuat-ngu'], screens: SCREENS.map(s=>({id:s.id,states:s.states?.map(x=>x[0])||[]})) })`);
+    const meta = await b.js(`({ pages: ['tong-quan','chay-thu','doi-tac-moi','ban-do','nguyen-tac','vai-tro',...SPEC.map(m=>m.page),'du-lieu','data-test','openapi','kiem-thu','can-chot','thuat-ngu'], screens: SCREENS.map(s=>({id:s.id,states:s.states?.map(x=>x[0])||[]})) })`);
     if (pagesOnly) for (const page of meta.pages) {
       await b.js(`location.hash=${JSON.stringify(page)}`); await b.js('new Promise(r=>requestAnimationFrame(()=>r(1)))');
       const text = await b.js(`document.querySelector('#main').innerText.trim()`);
